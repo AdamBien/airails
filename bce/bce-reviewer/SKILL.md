@@ -11,7 +11,7 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 - the pattern derives from Ivar Jacobson's Boundary-Control-Entity (OOSE, 1992)
 - rules come from `/bce`; this skill owns only the procedure and the output format
 - the composed stack skill supplies the stack layer rules (e.g. "JAX-RS resources are boundary classes") and what counts as an external entry point; what it explicitly allows is not a finding
-- dependencies are read from the source as the stack expresses them: Java `import`, ES module `import … from`, fully qualified references
+- dependencies are read from the source as the stack expresses them: Java `import`, ES module `import … from`, fully qualified references, and same-package types, which Java uses by simple name without an `import`
 - domain vocabulary comes from the project itself — `package-info.md` or the SBCE spec, REST paths or routes, UI labels, test names, `GLOSSARY.md` — never from model knowledge of the domain; a BC name without a contradicting project source is not a finding
 - fixing belongs to the stack skill or `/sbce apply`
 
@@ -24,7 +24,7 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 | `diff <ref>` | `git diff <ref>...` plus the working tree — a branch or PR range |
 | mode omitted | `diff` when the working tree is dirty, otherwise `full` |
 
-Both modes build the same BC map first: direct children of the top-level package are BCs; record each BC's layers, the cross-BC dependency edges, and per BC two counts — internal references (file pairs inside the BC that reference each other) and outgoing cross-BC references (file pairs reaching another BC). A reference is one `import` or fully qualified use per referencing file, counted once per target file; a reference to another BC's entity counts twice, because it bypasses the control contract.
+Both modes build the same BC map first: direct children of the top-level package are BCs; record each BC's layers, the cross-BC dependency edges, and per BC two counts — internal references (file pairs inside the BC that reference each other) and outgoing cross-BC references (file pairs reaching another BC). A reference is one `import`, fully qualified use, or same-package simple-name use per referencing file, counted once per target file; a reference to another BC's entity counts twice, because it bypasses the control contract.
 
 - `full` reports every finding in the map
 - `diff` reports only findings the change creates or worsens: new, moved, or renamed packages and files, added imports, added public control methods, added classes. Carving checks (fan-in/fan-out, cohesion ratio) use the full map as context but are reported only when the diff introduced the edge. Pre-existing findings in touched files collapse to one trailing line.
