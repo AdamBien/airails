@@ -37,11 +37,12 @@ Carving:
 - BC whose one-line responsibility joins two responsibilities with "and" → split candidate
 - BC with a single small class consumed by exactly one other BC → merge candidate
 - excessive cross-BC references or shared configuration → split, merge, or rebalance
-- cohesion ratio below 1 — more outgoing cross-BC references than internal ones (`0/0` is not a finding) → merge into the referenced BC, or move the reaching code there
+- cohesion ratio below 1 in a BC with more than one class — more outgoing cross-BC references than internal ones (`0/0` is not a finding) → merge into the referenced BC, or move the reaching code there
 - BC with no internal references and more than one class → a folder, not a component; split or merge
 - non-trivial code in the root package → dedicated BC
 
 Layering:
+- direct child package of a BC other than `boundary`, `control`, `entity` (e.g. `orders/util`, `orders/adapter`) → move its classes into the layer they belong to
 - external entry point (protocol handler, transport adapter, UI event handler, CLI entry) outside boundary — a composition root the stack skill declares outside the BCs (e.g. `App` in `java-cli-app`, `main` in `java-cli-script`) is not a finding as long as it only wires controls and calls one boundary; logic or argument parsing in it is
 - upward dependency: entity → control or boundary, control → boundary
 - cross-cutting wrapper (transaction, authorization check, request/response mapping) in control or entity
@@ -66,7 +67,7 @@ Terminal only; no report file.
 
 ```
 bce-reviewer diff (HEAD, 7 files): 2 findings
-✗ carving  orders/util/          technical BC name → move into owning BC
+✗ carving  boundary/             layer-first layout → move classes into owning BCs
 ? layer    orders/entity/Order   anemic, logic in orders/control/Pricer → move into Order
 pre-existing: 3 (run full)
 ```
@@ -76,7 +77,7 @@ pre-existing: 3 (run full)
 - severity: `✗` rule violation, `?` judgment call (split/merge candidates, anemic entities, excessive coupling, cohesion ratio, vocabulary and name scope)
 - order: carving, layer, naming (BCs before classes) — carving errors make layer findings moot
 - `full` adds, after the header, one BC map line, `+` joining several targets: `BCs: billing→orders+customers, orders→customers, customers`
-- `full` adds one cohesion line, per BC `internal/cross-BC` references (cross-BC weighted as counted above), `?` marking a ratio below 1: `cohesion: orders 14/3 · customers 9/1 · billing 2/7 ?`
+- `full` adds one cohesion line, per BC `internal/cross-BC` references (cross-BC weighted as counted above), `?` marking a cohesion-ratio finding: `cohesion: orders 14/3 · customers 9/1 · billing 2/7 ?`
 - `full` with `path`: BC count, map line, and cohesion line cover only the BCs `path` contains or lies in; edge targets outside them are still named
 - clean is one line: `bce-reviewer full: clean (5 BCs)`
 
