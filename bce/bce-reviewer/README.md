@@ -20,7 +20,7 @@ Composes `bce` as rule source with a stack skill (`microprofile-server`, `java-c
 ```
 /bce-reviewer              # diff if the working tree is dirty, full otherwise
 /bce-reviewer full
-/bce-reviewer full src/main/java/airhacks/orders
+/bce-reviewer full src/main/java/airhacks/orders   # findings below the path only
 /bce-reviewer diff         # uncommitted changes
 /bce-reviewer diff main    # branch range
 ```

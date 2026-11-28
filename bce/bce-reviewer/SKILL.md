@@ -20,14 +20,14 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 
 | Invocation | Scope |
 |---|---|
-| `full [path]` | whole source tree below `path` (default: project root) |
+| `full [path]` | findings located below `path` (default: project root) |
 | `diff` | uncommitted changes: `git diff HEAD` plus untracked files (`git ls-files --others --exclude-standard`) |
 | `diff <ref>` | `git diff <ref>...` plus the working tree — a branch or PR range |
 | mode omitted | `diff` when the working tree is dirty, otherwise `full` |
 
-Both modes build the same BC map first: direct children of the top-level package are BCs; record each BC's layers, the cross-BC dependency edges, and per BC two counts — internal references (file pairs inside the BC that reference each other) and outgoing cross-BC references (file pairs reaching another BC). A reference is one `import`, fully qualified use, or same-package simple-name use per referencing file, counted once per target file; a reference to another BC's entity counts twice, because it bypasses the control contract.
+Both modes build the same BC map first, always from the project's top-level package — `path` narrows what is reported, never where the map starts: direct children of the top-level package are BCs; record each BC's layers, the cross-BC dependency edges, and per BC two counts — internal references (file pairs inside the BC that reference each other) and outgoing cross-BC references (file pairs reaching another BC). A reference is one `import`, fully qualified use, or same-package simple-name use per referencing file, counted once per target file; a reference to another BC's entity counts twice, because it bypasses the control contract.
 
-- `full` reports every finding in the map
+- `full` reports every finding in the map; with `path`, every finding located below it
 - `diff` reports only findings the change creates or worsens: new, moved, or renamed packages and files, added imports, added public control methods, added classes. Carving checks (fan-in/fan-out, cohesion ratio) use the full map as context but are reported only when the diff introduced the edge. Pre-existing findings in touched files collapse to one trailing line.
 
 ## Checks
@@ -77,6 +77,7 @@ pre-existing: 3 (run full)
 - order: carving, layer, naming (BCs before classes) — carving errors make layer findings moot
 - `full` adds, after the header, one BC map line, `+` joining several targets: `BCs: billing→orders+customers, orders→customers, customers`
 - `full` adds one cohesion line, per BC `internal/cross-BC` references (cross-BC weighted as counted above), `?` marking a ratio below 1: `cohesion: orders 14/3 · customers 9/1 · billing 2/7 ?`
+- `full` with `path`: BC count, map line, and cohesion line cover only the BCs `path` contains or lies in; edge targets outside them are still named
 - clean is one line: `bce-reviewer full: clean (5 BCs)`
 
 ## Rules
