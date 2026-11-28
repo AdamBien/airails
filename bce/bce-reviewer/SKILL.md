@@ -12,7 +12,8 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 - rules come from `/bce`; this skill owns only the procedure and the output format
 - the composed stack skill supplies the stack layer rules (e.g. "JAX-RS resources are boundary classes") and what counts as an external entry point; what it explicitly allows is not a finding
 - dependencies are read from the source as the stack expresses them: Java `import`, ES module `import … from`, fully qualified references, and same-package types, which Java uses by simple name without an `import`
-- domain vocabulary comes from the project itself — `package-info.md` or the SBCE spec, REST paths or routes, UI labels, test names, `GLOSSARY.md` — never from model knowledge of the domain; a BC name without a contradicting project source is not a finding
+- the package doc is the file the stack skill names for a BC's responsibility — `package-info.java` in Java, `package-info.md` in web; an SBCE spec lives in it
+- domain vocabulary comes from the project itself — the package doc, REST paths or routes, UI labels, test names, `GLOSSARY.md` — never from model knowledge of the domain; a BC name without a contradicting project source is not a finding
 - fixing belongs to the stack skill or `/sbce apply`
 
 ## Modes
@@ -52,7 +53,7 @@ Naming, BCs:
 - activity suffix (`-management`, `-processing`, `-handling`, `-service`) → the thing managed
 - name contradicted by the project's own vocabulary in at least two sources → `?` rename to the project's term
 - name narrower or broader than the BC's entities and public controls → `?` rename or split
-- no stated responsibility (`package-info.md` or spec missing) → `?` write it
+- no stated responsibility (package doc missing or without one) → `?` write it
 - inconsistent form across BC names (singular/plural, case) → `?` one line for the set
 
 Naming, classes:
