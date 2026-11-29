@@ -25,21 +25,23 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 | `diff <ref>` | `git diff <ref>...` plus the working tree — a branch or PR range |
 | mode omitted | `diff` when the working tree is dirty, otherwise `full` |
 
-Both modes build the same BC map first, always from the project's top-level package — `path` narrows what is reported, never where the map starts: direct children of the top-level package are BCs; record each BC's layers, the cross-BC dependency edges, and per BC two counts — internal references (file pairs inside the BC that reference each other) and outgoing cross-BC references (file pairs reaching another BC). A reference is one `import`, fully qualified use, or same-package simple-name use per referencing file, counted once per target file, whatever the target's layer.
+Both modes build the same BC map first, always from the project's top-level package — `path` narrows what is reported, never where the map starts: direct children of the top-level package are BCs; record each BC's layers, the cross-BC dependency edges, and per BC two counts — internal references (both files in the BC) and outgoing cross-BC references (the target file in another BC). A reference is a directed pair of files, one using the other by `import`, fully qualified name, or same-package simple name: it counts once however often the use occurs and whatever the target's layer, and A→B and B→A are two references. Files in the top-level package belong to no BC; references to or from them count in neither.
 
 - `full` reports every finding in the map; with `path`, every finding located below it
-- `diff` reports only findings the change creates or worsens: new, moved, or renamed packages and files, added imports, added public control methods, added classes. Carving checks (fan-in/fan-out, cohesion ratio) use the full map as context but are reported only when the diff introduced the edge. Pre-existing findings in touched files collapse to one trailing line.
+- `diff` reports only findings the change creates or worsens: new, moved, renamed, or deleted packages and files, added imports, added public control methods, added classes. Carving checks that count references use the full map as context and are reported only when the change added or removed a reference they count. Pre-existing findings in touched files collapse to one trailing line.
 
 ## Checks
 
+A check is `✗` unless marked `?`.
+
 Carving:
 - layer-first layout: `boundary`, `control`, `entity` outside a BC (e.g. `app.boundary`)
-- BC whose one-line responsibility joins two responsibilities with "and" → split candidate
-- BC with a single small class consumed by exactly one other BC → merge candidate
-- excessive cross-BC references or shared configuration → split, merge, or rebalance
-- cohesion ratio below 1 in a BC with more than one class — more outgoing cross-BC references than internal ones (`0/0` is not a finding) → merge into the referenced BC, or move the reaching code there
-- BC with no internal references and more than one class → a folder, not a component; split or merge
-- non-trivial code in the root package → dedicated BC
+- BC whose one-line responsibility joins two responsibilities with "and" → `?` split candidate
+- BC with a single small class consumed by exactly one other BC → `?` merge candidate
+- excessive cross-BC references: a BC with internal references but more outgoing cross-BC ones (cohesion ratio below 1) → `?` merge into the most referenced BC, or move the reaching code there
+- BC with more than one class and no internal references → `?` a folder, not a component; split or merge
+- configuration shared by several BCs → `?` merge them, or move it to the BC that owns it
+- code in the top-level package beyond trivial single-class plumbing (domain or protocol semantics, more than one operation) → dedicated BC
 
 Layering:
 - direct child package of a BC other than `boundary`, `control`, `entity` (e.g. `orders/util`, `orders/adapter`) → move its classes into the layer they belong to
@@ -48,8 +50,8 @@ Layering:
 - boundary using another BC's boundary → use that BC's control or entity
 - outbound client to an external system (remote API, message producer, third-party service) in a boundary or in a top-level `adapter` / `infrastructure` package → own and wrap it in a control of the BC that needs it
 - cross-cutting wrapper (transaction, authorization check, request/response mapping) in control or entity
-- anemic entity: state only, its behavior lives in a control
-- public control method used only inside its own control package → package-private
+- anemic entity: state only, its behavior lives in a control → `?` move the behavior into the entity
+- public control method used only inside its own control package → package-private, or the language equivalent
 
 Naming, BCs:
 - technical or generic name (`util`, `common`, `model`, `dto`, `services`, `helpers`, `api`, `impl`, `core`, `app`, `base`, `shared`, `domain`, `data`, `logic`) → name after the responsibility
@@ -76,10 +78,12 @@ pre-existing: 3 (run full)
 
 - header: mode, baseline or path, file count (diff) or BC count (full), finding count
 - one line per finding: severity, category (`carving|layer|naming`), location, defect → fix; ~100 characters max
-- severity: `✗` rule violation, `?` judgment call (split/merge candidates, anemic entities, excessive coupling, cohesion ratio, vocabulary and name scope)
+- severity: `✗` rule violation, `?` judgment call, as marked in Checks
+- location: path below the top-level package without file extension, a directory for a package; `:line` appended when the defect is one reference
+- fix: one, chosen from the alternatives a check offers
 - order: carving, layer, naming (BCs before classes) — carving errors make layer findings moot
 - `full` adds, after the header, one BC map line, `+` joining several targets: `BCs: billing→orders+customers, orders→customers, customers`
-- `full` adds one cohesion line, per BC `internal/cross-BC` references, `?` marking a cohesion-ratio finding: `cohesion: orders 14/3 · customers 9/1 · billing 2/7 ?`
+- `full` adds one cohesion line, per BC `internal/cross-BC` references, `?` marking a BC with a ratio or folder finding: `cohesion: orders 14/3 · customers 9/1 · billing 2/7 ?`
 - `full` with `path`: BC count, map line, and cohesion line cover only the BCs `path` contains or lies in; edge targets outside them are still named
 - clean is one line: `bce-reviewer full: clean (5 BCs)`
 
