@@ -46,10 +46,10 @@ List<Target> targets() {
     );
 }
 
-/// The README conventions and the diagram skills; part of `core()` and also
+/// The README conventions, the diagram skills, and the text outline; part of `core()` and also
 /// published as its own bundle for custom installs.
 List<String> documentation() {
-    return List.of("readme", "bce-diagrams", "mermaid", "drawio");
+    return List.of("readme", "bce-diagrams", "mermaid", "drawio", "outline");
 }
 
 /// What every stack composes with, spec-driven or not: the architecture,

@@ -1,6 +1,6 @@
 ---
 name: bce-diagrams
-description: Create high-level overview diagrams of a BCE-structured application, showing the interactions between its business components (BCs), subsystems, and external services — between components, or within them at the boundary/control/entity layer level. Decides what the diagram shows and delegates the notation to the `mermaid` or `drawio` skill. Use when asked for an architecture overview, a BC interaction diagram, a subsystem diagram, or a view of the layers inside BCs. Triggers on "overview diagram", "BC diagram", "BC interaction", "business component diagram", "subsystem diagram", "component interaction", "architecture overview", or requests to visualize how BCs or subsystems communicate. Not for class diagrams or sequence diagrams.
+description: Create high-level overview diagrams of a BCE-structured application, showing the interactions between its business components (BCs), subsystems, and external services — between components, or within them at the boundary/control/entity layer level. Decides what the diagram shows and delegates the notation to the `mermaid` or `drawio` skill, or to `outline` for a text rendering. Use when asked for an architecture overview, a BC interaction diagram, a subsystem diagram, a view of the layers inside BCs, or a text overview of the BCs. Triggers on "overview diagram", "BC diagram", "BC interaction", "business component diagram", "subsystem diagram", "component interaction", "architecture overview", or requests to visualize how BCs or subsystems communicate. Not for class diagrams or sequence diagrams.
 argument-hint: "[BCs or subsystems to visualize]"
 ---
 
@@ -17,12 +17,14 @@ Create diagrams that show interactions and dependencies between business compone
 1. **Gather information** - Identify BCs, subsystems, and external services to visualize, from the first applicable source in "Information Gathering".
 2. **Choose detail level and format** - Settle each from the request and its target first; ask only what remains open, in a single AskUserQuestion call, and skip the call when nothing does:
    - **Detail level**: settled when the request names it (e.g. "BC overview", "show the layers"). Otherwise ask: "Between components (Recommended)" (each BC is a single opaque node) or "Within components" (show the layers inside each BC)
-   - **Format**: settled when the request names Mermaid or draw.io, or when the diagram is destined for a README.md in a GitHub project (Mermaid). Otherwise ask: "Mermaid (Recommended)" (text-based, version-control friendly, renders natively in GitHub/GitLab) or "draw.io" (visual editor, richer styling, exportable to PNG/SVG)
-3. **Invoke the chosen skill** - Use the Skill tool to invoke either `mermaid` or `drawio` with the identified BCs, subsystems, interactions, and chosen detail level.
+   - **Format**: settled when the request names Mermaid, draw.io, or a text outline (e.g. "describe the BCs"), when the diagram is destined for a README.md in a GitHub project (Mermaid), or when the overview is destined for an agent context file such as AGENTS.md or llms.txt (outline). Otherwise ask: "Mermaid (Recommended)" (text-based, version-control friendly, renders natively in GitHub/GitLab), "draw.io" (visual editor, richer styling, exportable to PNG/SVG), or "Outline" (plain text: one line per BC with its responsibility and dependencies)
+3. **Invoke the chosen skill** - Use the Skill tool to invoke `mermaid`, `drawio`, or `outline` with the identified BCs, subsystems, interactions, and chosen detail level.
 
 ## Diagram Content Guidelines
 
-These guidelines decide what is shown; the invoked `mermaid` or `drawio` skill owns the notation.
+These guidelines decide what is shown; the invoked `mermaid`, `drawio`, or `outline` skill owns the notation. All three formats show the same nodes and edges.
+
+`outline` additionally states the one-line responsibility of each BC and each layer. Quote a BC's responsibility verbatim from its package doc where one exists; otherwise derive it from the BC's boundary, and a layer's from what the layer holds.
 
 ### Between components
 

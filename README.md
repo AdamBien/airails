@@ -30,7 +30,7 @@ A project skill takes precedence over a global skill of the same name.
 
 ### Bundles
 
-Bundles are agent-neutral subsets, one zip per bundle in the rolling [skills release](https://github.com/AdamBien/airails/releases/tag/skills). The stack bundles share a core of bce, bce-reviewer, system-tests, and the `documentation` skills (readme, bce-diagrams, mermaid, drawio), and add the stack skill, its building blocks, conventions, and test loop, so a web project does not carry the Java or migration skills in its context. The `fullstack` bundle is the one horizontal cut: the `sbce`, `documentation`, `java-server`, and `web` bundles in a single install, derived from them so it cannot drift. The `sbce` bundle is an add-on for any stack; `documentation` is part of every stack bundle and also published standalone for custom installs; `skills` holds every skill.
+Bundles are agent-neutral subsets, one zip per bundle in the rolling [skills release](https://github.com/AdamBien/airails/releases/tag/skills). The stack bundles share a core of bce, bce-reviewer, system-tests, and the `documentation` skills (readme, bce-diagrams, mermaid, drawio, outline), and add the stack skill, its building blocks, conventions, and test loop, so a web project does not carry the Java or migration skills in its context. The `fullstack` bundle is the one horizontal cut: the `sbce`, `documentation`, `java-server`, and `web` bundles in a single install, derived from them so it cannot drift. The `sbce` bundle is an add-on for any stack; `documentation` is part of every stack bundle and also published standalone for custom installs; `skills` holds every skill.
 
 | Bundle | Contents |
 |---|---|
@@ -40,7 +40,7 @@ Bundles are agent-neutral subsets, one zip per bundle in the rolling [skills rel
 | `migrations` | core + migration-advisor, concept-extractor, concept-clarifier, bc-carver, concept-annotator, characterization-tests, simplifier, java-conventions, concerns, java-distiller, python-to-java |
 | `fullstack` | `sbce` + `documentation` + `java-server` + `web` — from system brief to a running, documented backend and frontend |
 | `sbce` | sbce, ears-tests, capability-brief, system-brief — the spec-driven workflow on top of a stack bundle |
-| `documentation` | readme, bce-diagrams, mermaid, drawio — inside every stack bundle's core, standalone for custom installs |
+| `documentation` | readme, bce-diagrams, mermaid, drawio, outline — inside every stack bundle's core, standalone for custom installs |
 | `skills` | every skill |
 
 Bundles overlap by design; installing two writes identical files twice. The manifest lives in `bundles()` of [zipSkills](zipSkills), which CI runs to publish the release; the wizard reads the bundle names from the release, so a new bundle shows up there after the next release build.
@@ -104,7 +104,7 @@ Outside the sequence:
 
 - **Exclusive grounding** — the selection rule for layers 4 and 5: standards first, zero dependencies, no build step. The model's prior on public standards, gated by the Baseline snapshot in [web-conventions](web/web-conventions).
 - **Controlled decompression** — modifiers reopen one decision each: [showtime](bce/showtime) skips verification, [web-latest](web/web-latest) lifts the Baseline policy, [web-pwa](web/web-pwa) adds offline support, [web-performance-reviewer](web/web-performance-reviewer), [web-standards-reviewer](web/web-standards-reviewer), and [bce-reviewer](bce/bce-reviewer) add opt-in reviews. Transformers apply layers 3–5 to existing code: [java-distiller](java/java-distiller), [python-to-java](java/python-to-java), [simplifier](migrations/simplifier); [enterprisifier](java/enterprisifier) inverts them.
-- **Recovery and projection** — [system-brief](bce/system-brief) carves a greenfield system into capabilities with its stakeholders, [capability-brief](bce/capability-brief) captures each as a use case or user story and feeds layer 2; the migration skills recover domain vocabulary from legacy code and feed it likewise: [concept-extractor](migrations/concept-extractor), [concept-clarifier](migrations/concept-clarifier), [bc-carver](migrations/bc-carver), [concept-annotator](migrations/concept-annotator), routed by [migration-advisor](migrations/migration-advisor). [readme](documentation/readme), [bce-diagrams](documentation/bce-diagrams), [mermaid](documentation/mermaid), and [drawio](documentation/drawio) render layers 2 and 3 for humans.
+- **Recovery and projection** — [system-brief](bce/system-brief) carves a greenfield system into capabilities with its stakeholders, [capability-brief](bce/capability-brief) captures each as a use case or user story and feeds layer 2; the migration skills recover domain vocabulary from legacy code and feed it likewise: [concept-extractor](migrations/concept-extractor), [concept-clarifier](migrations/concept-clarifier), [bc-carver](migrations/bc-carver), [concept-annotator](migrations/concept-annotator), routed by [migration-advisor](migrations/migration-advisor). [readme](documentation/readme), [bce-diagrams](documentation/bce-diagrams), [mermaid](documentation/mermaid), [drawio](documentation/drawio), and [outline](documentation/outline) render layers 2 and 3 for humans.
 
 ## What's Inside
 
@@ -177,9 +177,10 @@ Migrate legacy, overengineered enterprise systems — Java or web — onto a mod
 
 ### Documentation
 
-- [**bce-diagrams**](documentation/bce-diagrams) — High-level overview diagrams showing interactions between business components, subsystems, and services
+- [**bce-diagrams**](documentation/bce-diagrams) — High-level overview diagrams and text outlines showing interactions between business components, subsystems, and services
 - [**drawio**](documentation/drawio) — Draw.io overview diagrams with BCE shape mapping and consistent visual style
 - [**mermaid**](documentation/mermaid) — Mermaid overview diagrams for architecture and component visualization
+- [**outline**](documentation/outline) — Text outlines of architecture and component structure: one line per component with its responsibility and outgoing dependencies
 - [**readme**](documentation/readme) — Conventions for writing README.md files targeting advanced developers
 
 ### Quickstarters
