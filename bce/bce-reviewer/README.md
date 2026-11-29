@@ -5,7 +5,7 @@ An [AIrails.dev](https://airails.dev) skill reviewing business component carving
 ## Scope
 
 - BC carving: layer-first layouts, split and merge candidates, coupling, and the per-BC cohesion ratio (internal vs. cross-BC references)
-- Layering: non-layer packages inside a BC, entry points outside boundary, upward dependencies, misplaced cross-cutting concerns, anemic entities, control visibility
+- Layering: non-layer packages inside a BC, entry points outside boundary, upward dependencies, cross-BC boundary use, outbound clients outside control, misplaced cross-cutting concerns, anemic entities, control visibility
 - Naming: BC names against the project's own vocabulary and responsibility statements, technical, generic, and activity names, suffix bans from `bce`
 - Full review of a codebase, or incremental review of uncommitted changes or a git range
 

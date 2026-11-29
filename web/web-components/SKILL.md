@@ -29,7 +29,8 @@ may be composed on top to lift the Baseline browser-support constraints.
 
 This skill is based on the [bce.design](https://github.com/AdamBien/bce.design) quickstarter.
 The naming rules below are stricter than the single-module quickstarter (which registers unprefixed
-tags like `b-add`) — multi-module applications need module-prefixed tag names.
+tags like `b-add` and names control modules `*Control.js`) — multi-module applications need
+module-prefixed tag names, and `bce` bans the `Control` suffix.
 
 ## Allowed Dependencies
 
@@ -72,7 +73,7 @@ app/src/
 │   └── entity/              # reducers and state shape
 └── localstorage/
     └── control/
-        └── StorageControl.js  # persistence layer
+        └── Storage.js         # persistence layer
 ```
 
 `DESIGN.md` and the W3C Design Tokens file `tokens.json` live at the repository root
@@ -95,7 +96,7 @@ app/src/
 ```javascript
 import BElement from "../../BElement.js";
 import { html } from "lit-html";
-import { deleteItem } from "../control/CRUDControl.js";
+import { deleteItem } from "../control/ItemsActions.js";
 
 class ItemList extends BElement {
     extractState({ items: { list } }) {
@@ -146,7 +147,7 @@ export const newItem = _ => {
 
 ```javascript
 import { createReducer } from "@reduxjs/toolkit";
-import { itemUpdatedAction, newItemAction } from "../control/CRUDControl.js";
+import { itemUpdatedAction, newItemAction } from "../control/ItemsActions.js";
 
 const initialState = {
     list: [],
@@ -214,7 +215,7 @@ remains a one-line import-map switch away — application code is identical for 
 
 ```javascript
 import { configureStore } from "@reduxjs/toolkit";
-import { load } from "./localstorage/control/StorageControl.js";
+import { load } from "./localstorage/control/Storage.js";
 import { items } from "./items/entity/ItemsReducer.js";
 
 const reducer = { items }

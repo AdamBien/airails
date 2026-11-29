@@ -44,7 +44,9 @@ Carving:
 Layering:
 - direct child package of a BC other than `boundary`, `control`, `entity` (e.g. `orders/util`, `orders/adapter`) → move its classes into the layer they belong to
 - external entry point (protocol handler, transport adapter, UI event handler, CLI entry) outside boundary — a composition root the stack skill declares outside the BCs (e.g. `App` in `java-cli-app`, `main` in `java-cli-script`) is not a finding as long as it only wires controls and calls one boundary; logic or argument parsing in it is
-- upward dependency: entity → control or boundary, control → boundary
+- upward dependency, inside a BC or across BCs: entity → control or boundary, control → boundary
+- boundary using another BC's boundary → use that BC's control or entity
+- outbound client to an external system (remote API, message producer, third-party service) in a boundary or in a top-level `adapter` / `infrastructure` package → own and wrap it in a control of the BC that needs it
 - cross-cutting wrapper (transaction, authorization check, request/response mapping) in control or entity
 - anemic entity: state only, its behavior lives in a control
 - public control method used only inside its own control package → package-private
@@ -54,11 +56,11 @@ Naming, BCs:
 - activity suffix (`-management`, `-processing`, `-handling`, `-service`) → the thing managed
 - name contradicted by the project's own vocabulary in at least two sources → `?` rename to the project's term
 - name narrower or broader than the BC's entities and public controls → `?` rename or split
-- no stated responsibility (package doc missing or without one) → `?` write it
+- no stated responsibility (package doc missing or without one) → write it
 - inconsistent form across BC names (singular/plural, case) → `?` one line for the set
 
 Naming, classes:
-- meaningless suffix: `*Impl`, `*Service`, `*Manager`, `*Creator`; any name ending with `Control`
+- meaningless suffix: `*Impl`, `*Service`, `*Manager`, `*Creator`; any name with a `Control` suffix — a type that is the layer itself (`interface Control` in `java-cli-script`) is not a finding
 - pattern suffix (`Resource`, `Factory`, `Builder`) on an element not fulfilling that role
 
 ## Output
