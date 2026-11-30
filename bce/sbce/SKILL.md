@@ -218,6 +218,22 @@ Green build + no structural gap or drift is the only definition of done.
 - The `control` layer is realization — pure *how* — so it has **no spec section**; only `## Boundary`, `## Requirements`, and `## Entities` map to code.
 - Stack-neutral throughout: no types, transports, framework verbs, or *how*.
 
+## Prose rules
+
+Every free-text slot is prose this skill writes: the `>` responsibility line, a boundary op's
+description, the `<trigger>` and `<response>` inside an EARS statement, `_(why: …)_`, `Dn`,
+`## Vision`, `## Out of scope`, a ubiquitous-language meaning, the README generated slice. Write
+it to these rules — after ASD-STE100 Simplified Technical English, except `shall`, which EARS
+owns and STE would replace with `must`:
+
+- **One meaning per word.** The same thing has the same name in every statement, the `## Entities` list and the system doc's `## Ubiquitous language`; never a synonym for variety. A noun that needs a second meaning is a decision, not a synonym.
+- **Active voice, present tense.** The response names the BC as the actor: "the BC shall reject the cart", never "the cart shall be rejected". A trigger names its actor when one is known ("when a shopper submits a cart"); passive only where no actor matters. No `-ing` form as a verb.
+- **One response per sentence.** A statement that needs "and also" is two `Rn.m`. A sentence stays under 25 words; a paragraph holds one topic, named in its first sentence, in at most six sentences.
+- **Noun clusters of at most three nouns.** "order confirmation number", never "customer order confirmation number format" — split or rephrase.
+- **Concrete words only.** "a few", "fast", "appropriate", "as needed", "etc." are gaps for the clarify loop, never values; a quantity is a digit with its unit.
+- **Full words.** Articles stay ("the cart", not "cart"); no abbreviation beyond a noun the `## Ubiquitous language` defines.
+- **Style is not drift.** A sentence that breaks a rule is fixed the next time its statement is touched; it is never a gap, never blocks the converged verdict, and never changes an id.
+
 ## Reference spec
 
 The worked example — a `checkout` BC — lives in `references/spec-template.md`: no frontmatter, the
