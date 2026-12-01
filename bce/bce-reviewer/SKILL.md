@@ -25,7 +25,7 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 | `diff <ref>` | `git diff <ref>...` plus the working tree — a branch or PR range |
 | mode omitted | `diff` when the working tree is dirty, otherwise `full` |
 
-Both modes build the same BC map first, always from the project's top-level package — `path` narrows what is reported, never where the map starts: direct children of the top-level package are BCs; record each BC's layers, the cross-BC dependency edges, and per BC two counts — internal references (both files in the BC) and outgoing cross-BC references (the target file in another BC). A reference is a directed pair of files, one using the other by `import`, fully qualified name, or same-package simple name: it counts once however often the use occurs and whatever the target's layer, and A→B and B→A are two references. Files in the top-level package belong to no BC; references to or from them count in neither.
+Both modes build the same BC map first, always from the project's top-level package — `path` narrows what is reported, never where the map starts: direct children of the top-level package are components — a BC when it has a `boundary` layer, otherwise a realization package (RP, `/bce`); the checks below say BC for both kinds unless one names the RP; record each component's layers, the cross-BC dependency edges, and per BC two counts — internal references (both files in the BC) and outgoing cross-BC references (the target file in another BC). A reference is a directed pair of files, one using the other by `import`, fully qualified name, or same-package simple name: it counts once however often the use occurs and whatever the target's layer, and A→B and B→A are two references. Files in the top-level package belong to no BC; references to or from them count in neither.
 
 - `full` reports every finding in the map; with `path`, every finding located below it
 - `diff` reports only findings the change creates or worsens: new, moved, renamed, or deleted packages and files, added imports, added public control methods, added classes. Carving checks that count references use the full map as context and are reported only when the change added or removed a reference they count. Pre-existing findings in touched files collapse to one trailing line.
@@ -41,7 +41,8 @@ Carving:
 - excessive cross-BC references: a BC with internal references but more outgoing cross-BC ones (cohesion ratio below 1) → `?` merge into the most referenced BC, or move the reaching code there
 - BC with more than one class and no internal references → `?` a folder, not a component; split or merge
 - configuration shared by several BCs → `?` merge them, or move it to the BC that owns it
-- code in the top-level package beyond trivial single-class plumbing (domain or protocol semantics, more than one operation) → dedicated BC
+- code in the top-level package beyond trivial single-class plumbing (domain or protocol semantics, more than one operation) → dedicated component
+- `boundary` layer no entry point from outside the system reaches — the stack skill says what counts as one — only other components → `?` drop the boundary, it is an RP
 
 Layering:
 - direct child package of a BC other than `boundary`, `control`, `entity` (e.g. `orders/util`, `orders/adapter`) → move its classes into the layer they belong to
@@ -53,7 +54,7 @@ Layering:
 - anemic entity: state only, its behavior lives in a control → `?` move the behavior into the entity
 - public control method used only inside its own control package → package-private, or the language equivalent
 
-Naming, BCs:
+Naming, components:
 - technical or generic name (`util`, `common`, `model`, `dto`, `services`, `helpers`, `api`, `impl`, `core`, `app`, `base`, `shared`, `domain`, `data`, `logic`) → name after the responsibility
 - activity suffix (`-management`, `-processing`, `-handling`, `-service`) → the thing managed
 - name contradicted by the project's own vocabulary in at least two sources → `?` rename to the project's term

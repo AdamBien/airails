@@ -49,7 +49,7 @@ The Markdown body (this is the whole spec):
 - R2.2 — If the order is already fulfilled, then the BC shall reject the cancellation.
 
 ## Entities
-<!-- optional — stateful domain nouns this BC owns; names only, no fields, no types; omit the whole section if none -->
+<!-- optional — domain nouns the boundary exposes; names only, no fields, no types — the names are specification, the types realization; an entity type from a realization package is listed when this boundary exposes it; omit the whole section if none -->
 - Order, Cart
 
 ## Decisions

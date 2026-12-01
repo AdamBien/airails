@@ -28,19 +28,19 @@ These guidelines decide what is shown; the invoked `mermaid`, `drawio`, or `outl
 
 ### Between components
 
-- Show BCs, subsystems, and external services — not classes, methods, or fields
-- Represent each BC as a single node labeled by its responsibility: `Orders`, `Payments`, `Users`
+- Show BCs, realization packages (RP, `/bce`), subsystems, and external services — not classes, methods, or fields
+- Represent each BC and each RP as a single node labeled by its responsibility: `Orders`, `Payments`, `Pricing`
 - Group BCs into subsystems when they share a domain: the subsystem `Billing` contains `Orders`, `Payments`, `Invoicing`
-- Focus on interactions between BCs: which BC uses which BC, what data flows where
+- Focus on interactions between components: which BC or RP uses which, what data flows where
 - Label arrows with the interaction type when not obvious: `REST`, `events`
 - Distinguish asynchronous interactions from synchronous calls: with the format skill's async notation where it has one, otherwise with the label `async`
 - Show external dependencies (third-party APIs, databases, message brokers) as separate nodes
 
 ### Within components
 
-- Represent each BC as a group containing only the layers it has — a control-only BC shows a single control node; never draw a placeholder for a missing layer
+- Represent each BC and each RP as a group containing only the layers it has — an RP has no boundary, a control-only RP shows a single control node; never draw a placeholder for a missing layer
 - Show internal interactions: boundary → control → entity
-- Show cross-BC interactions between the layers involved: a boundary or control uses another BC's control or entity, an entity only another BC's entity; never draw an edge into another BC's boundary
+- Show cross-component interactions between the layers involved: a boundary or control uses another component's control or entity, an entity only another component's entity; never draw an edge into a BC's boundary from another component
 - External dependencies connect to the control that calls them, never to a boundary; inbound callers from outside the system (clients, UI, other systems) connect to a boundary
 
 ## Information Gathering

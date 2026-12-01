@@ -11,9 +11,9 @@ strictly.
 ## Guiding principles
 
 - The spec **is** the boundary contract — *what the boundary promises*, never *how*.
-- **Specification vs. realization.** The spec covers what is reachable from outside the system: boundary ops, their EARS statements, the entities named. Everything behind the boundary is realization — `control` in this or another BC, and control-only BCs: no spec, no drift, no `Rn.m` of its own; how it is tested is the stack skill's call.
+- **Specification vs. realization.** A BC is specification plus realization (`/bce`). The spec covers what is reachable from outside the system: boundary ops, their EARS statements, the entities named. Everything behind the boundary is realization — `control` and `entity` in this or another BC, and realization packages (RP, `/bce`): no spec, no drift, no `Rn.m` of its own; how it is tested is the stack skill's call.
 - The spec **lives in the BC's package doc** (`package-info.java` with `///` Markdown, `package-info.md` for web, or the leading `///` doc comment of a single-file script), co-located with the code it governs — no separate `specs/` tree. In Java `javadoc` renders it, so one file is source-of-truth *and* published contract.
-- One capability spec ≡ one business component, named the same. No translation between "what" and "where".
+- One capability spec ≡ one business component, named the same — capability, spec and BC are one thing; an RP has none of the three. No translation between "what" and "where".
 - The task list is the **gap**, read off `spec` vs `BC` on demand — never a hand-maintained tasks file.
 - One spec per capability, the single source of truth — never diff or merge two specs.
 - Split by determinism: tooling runs tests and places the BC; this skill writes the spec, the code, and closes the gap.
@@ -36,9 +36,9 @@ checkout                                      # BC name == the only identity
 
 - `## Boundary` op ↔ one `boundary` entry-point method.
 - `## Requirements` (EARS) ↔ behaviour **and** the tests covering it.
-- `## Entities` ↔ the `entity` layer.
-- A spec'd BC always has a boundary: `new` realizes use cases — all-or-nothing functionality reachable from outside the system.
-- A control-only BC (`/bce`) is realization and carries no spec — every spec is one BC, not every BC has a spec. Its package doc is `# Title` plus the `>` one-line responsibility, optionally `## Decisions` — never `## Boundary` or `## Requirements`; a package doc without `## Boundary` is not a spec.
+- `## Entities` ↔ the `entity` layer: the domain nouns the boundary exposes, names only — the names are specification, the types behind them realization. An RP's entity type is listed by the BC whose boundary exposes it, otherwise by none; a noun two BCs share is defined once in the system doc's `## Ubiquitous language`.
+- Every BC has a boundary and every boundary a spec: `new` declares use cases — all-or-nothing functionality reachable from outside the system.
+- An RP (`/bce`) is realization without specification — control and/or entity, no boundary, called only by BCs and other RPs — and carries no spec. Its package doc is `# Title` plus the `>` one-line responsibility, optionally `## Decisions` — never `## Boundary` or `## Requirements`; a package doc without `## Boundary` is not a spec. An RP that gains an outside caller becomes a BC through `/sbce new <name>`; package and name stay.
 
 ## System doc (base package)
 
@@ -65,7 +65,7 @@ map is **generated** from the per-BC docs.
 An **optional** repo-root `README.md` — a human on-ramp that is a **projection of the specs, not a
 source of truth**. Author from `references/readme-template.md`. Two slices, handled oppositely:
 
-- **Generated** (never hand-edited), fenced by `<!-- sbce:generated:start -->` / `<!-- sbce:generated:end -->`: Mission + Vision, a BC map of the spec'd BCs (name, `>` one-liner, link to its `package-info`; a control-only BC is omitted), and a Mermaid `flowchart` of the **declared** `## Components` wiring — projection, never inference from code; no `## Components` → omit the diagram. `apply` regenerates this slice; no markers → README untouched.
+- **Generated** (never hand-edited), fenced by `<!-- sbce:generated:start -->` / `<!-- sbce:generated:end -->`: Mission + Vision, a BC map of the BCs (name, `>` one-liner, link to its `package-info`; an RP is omitted), and a Mermaid `flowchart` of the **declared** `## Components` wiring — projection, never inference from code; no `## Components` → omit the diagram. `apply` regenerates this slice; no markers → README untouched.
 - **Hand-maintained** (outside the markers, so it can't drift): `## Conventions` — project-specific, **non-behavioral** standards ("money is always cents"), declared not verified, no `Sn`, distinct from a tested system invariant and from a `Dn` — plus build/run/test delegated to the stack skill and free-form meta. This prose is also the **inception seed** `/sbce new` (no argument) reads, never rewrites.
 
 ## Determinism boundary
@@ -168,7 +168,7 @@ brief it is inception input, not a source of truth.
 Guard: one capability ≡ one BC — output is 1..N package-doc specs, never a persisted feature artifact.
 
 Guard: every spec, and every op added to one, answers an actor outside the system — a person, an
-external system, a schedule. Functionality only other BCs call is realization: on any path, a brief
+external system, a schedule. Functionality only other components call is an RP: on any path, a brief
 included, write no spec and no op for it, say so, and leave it to `apply`.
 
 ### apply — converge
@@ -176,14 +176,14 @@ included, write no spec and no op for it, say so, and leave it to `apply`.
 Make reality match the declared spec — the "make it so" step. Idempotent.
 
 1. Locate the package doc; if missing, tell the user to run `/sbce new <bc-name>` first and stop. With `## Boundary` it is the spec — continue. Without it:
-   - the BC has a `boundary` layer, or the doc carries `## Requirements` → not a spec yet; point to `/sbce new <bc-name>` and stop.
-   - otherwise the BC is control-only → nothing to converge; report it, name a doc that lacks the title-plus-responsibility shape, and stop.
+   - a `boundary` layer exists, or the doc carries `## Requirements` → a BC not yet declared; point to `/sbce new <bc-name>` and stop.
+   - otherwise it is an RP → nothing to converge; report it, name a doc that lacks the title-plus-responsibility shape, and stop.
 2. Resolve the stack (see above).
 3. Run the stack's test loop. Green **and** no structural gap **in either direction** → report "already converged" and go to 6.
 4. Else read the gap — both directions — and close it:
    - **spec → code** (this skill closes it): each undeclared boundary op → a `boundary` method; each untested statement id `Rn.m` → a traceable test via `/ears-tests` (it owns the test shape); then write code to pass them. Invoke `/bce` (invariants) + the stack skill (idioms).
    - **code → spec** (surface, never auto-author): a `boundary` method with no declared op, a test tracing an id no statement carries, an `entity` type absent from `## Entities` — report each as drift and keep closing the spec → code gap; drift blocks the converged verdict, nothing else. The user decides: declare it (`/sbce new` / extend the doc) or delete the orphan. Never edit the spec to match code.
-   - **other BCs**: closing the gap may add or change `control` in another BC — never its spec or `boundary` — and a new control-only BC is proposed before it is created, then gets its package doc (shape: "Spec ↔ BC mapping"). Where the system doc declares `## Components`: never add a call it forbids; a call it does not declare is reported like drift — the user declares it there or removes the call. Never edit the system doc to match code. Green covers every BC's tests.
+   - **other components**: closing the gap may add or change `control` or `entity` in another BC or RP — never a spec or `boundary` — and a new RP is proposed before it is created, named after the concern the BCs use it for, then gets its package doc (shape: "Spec ↔ BC mapping"). Where the system doc declares `## Components`: never add a call it forbids; a call it does not declare is reported like drift — the user declares it there or removes the call. Never edit the system doc to match code. Green covers every component's tests.
 5. Re-run. Repeat 3–5, bounded to **≤3 passes**, then surface remaining failures/drift to the user.
 6. If the README carries `sbce:generated` markers, regenerate that slice from the system doc + package docs; touch nothing outside the markers.
 
@@ -215,7 +215,7 @@ Green build + no structural gap or drift is the only definition of done.
 - Every boundary op traces to a group `Rn`; every statement `Rn.m` traces to ≥1 test that **embeds its id**, checked in both directions: a new `Rn.m` with no test is a gap; a method, trace id, or `entity` type with no spec counterpart is drift (surfaced, never absorbed into the spec). `/ears-tests` defines the trace form per stack; SBCE only requires the id be grep-visible in the test's label — an id that appears only in a comment is no trace.
 - **Optional `why`.** Any `Rn.m` statement (or boundary op) may carry a trailing `_(why: …)_` — terse *origin/intent*. Rationale, not contract: non-verified, not a trace target, bound to its id (retires with it; the `Rn.m` prefix stays first). Capture *why the rule exists*, never *how it currently works*.
 - **Optional `## References`.** External specifications the BC implements (RFC, Jakarta/MicroProfile chapter, regulation) — format and rules in the spec template. Rationale, not contract: a reference **informs** requirements, never replaces them — behaviour is still a tested `Rn.m`, never an untested "shall conform to X". The stack skill may read the linked document while closing the gap.
-- The `control` layer is realization — pure *how* — so it has **no spec section**; only `## Boundary`, `## Requirements`, and `## Entities` map to code.
+- The `control` layer and every RP are realization — pure *how* — so they have **no spec section**; only `## Boundary`, `## Requirements`, and `## Entities` map to code.
 - Stack-neutral throughout: no types, transports, framework verbs, or *how*.
 
 ## Prose rules
