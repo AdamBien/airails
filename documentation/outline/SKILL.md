@@ -12,7 +12,7 @@ Outline $ARGUMENTS as a nested Markdown list: one line per node, stating its res
 
 - nested Markdown list, two-space indentation, emitted as is — no code fence, no table
 - one line per node: `- <name> — <responsibility> → <target>, <target>`
-- a node that is not a component states its kind in parentheses after the name: `(subsystem)`, `(external)`
+- a node that is not a business component states its kind in parentheses after the name: `(RP)`, `(subsystem)`, `(external)`
 - responsibility: kept verbatim when the caller supplies it or a source states it; otherwise one phrase of at most ten words, lowercase start, no closing period
 - a node without a known responsibility is written without the ` — ` part — never fill the gap with a restatement of the name
 - dependencies follow ` → `, comma-separated; each is stated once, on the line of the node that depends — never mirrored as "used by" on the target
@@ -31,16 +31,17 @@ Outline $ARGUMENTS as a nested Markdown list: one line per node, stating its res
 | Element | Outline syntax |
 |---|---|
 | Business Component (BC) | `- Orders — accepts and tracks customer orders` |
-| Business Component with its layers shown | the BC line with one child line per layer |
-| Subsystem | `- Billing (subsystem)` with one child line per BC |
+| Realization Package (RP) | `- Payments (RP) — charges and refunds` |
+| BC or RP with its layers shown | the component line with one child line per layer; an RP keeps its `(RP)` marker, since the outline has no shape to carry it |
+| Subsystem | `- Billing (subsystem)` with one child line per component |
 | External service | `- Payment Gateway (external)` |
 | Boundary layer | `  - boundary — places and queries orders` |
 | Control layer | `  - control — prices and checks out` |
 | Entity layer | `  - entity — order, order line` |
 
-- layers are the child lines of their BC in the order boundary, control, entity
-- that order states the dependencies inside a BC; they are not written out
-- a dependency between BCs with layers shown is stated on the layer that depends and names the target layer: `→ Payments.control`
+- layers are the child lines of their component in the order boundary, control, entity
+- that order states the dependencies inside a component; they are not written out
+- a dependency between components with layers shown is stated on the layer that depends and names the target layer: `→ Payments.control`
 
 ## Example — Between Components
 
@@ -49,7 +50,7 @@ The fences delimit the examples; the output carries none.
 ```markdown
 - Billing (subsystem)
   - Orders — accepts and tracks customer orders → Payments (charges), Notifications (async)
-  - Payments — charges and refunds → Payment Gateway (REST)
+  - Payments (RP) — charges and refunds → Payment Gateway (REST)
 - Notifications — informs customers about order status
 - Payment Gateway (external)
 ```
@@ -61,7 +62,7 @@ The fences delimit the examples; the output carries none.
   - boundary — places and queries orders
   - control — prices and checks out → Payments.control (charges)
   - entity — order, order line
-- Payments — charges and refunds
+- Payments (RP) — charges and refunds
   - control — authorizes and captures payments → Payment Gateway (REST)
   - entity — payment, refund
 - Payment Gateway (external)
@@ -71,4 +72,4 @@ The fences delimit the examples; the output carries none.
 
 - This skill owns the text notation: line shape, nesting, dependency and async marking.
 - The caller owns the content: which nodes and dependencies exist, and each node's responsibility. `bce-diagrams` decides both for BCE applications and delegates here as it does to `mermaid` and `drawio`.
-- `bce` defines business component, boundary, control, and entity.
+- `bce` defines business component, realization package, boundary, control, and entity.

@@ -10,7 +10,7 @@
                 <mxCell id="orders" parent="billing" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=13;fontStyle=0;" value="Orders" vertex="1">
                     <mxGeometry height="60" width="160" x="20" y="50" as="geometry"/>
                 </mxCell>
-                <mxCell id="payments" parent="billing" style="rounded=1;whiteSpace=wrap;html=1;shadow=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=13;fontStyle=0;" value="Payments" vertex="1">
+                <mxCell id="payments" parent="billing" style="rounded=0;whiteSpace=wrap;html=1;shadow=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000000;fontSize=13;fontStyle=0;" value="Payments" vertex="1">
                     <mxGeometry height="60" width="160" x="320" y="50" as="geometry"/>
                 </mxCell>
                 <mxCell id="orders-payments" edge="1" parent="billing" source="orders" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;strokeColor=#000000;fontColor=#000000;fontSize=16;fontStyle=0;endArrow=block;endFill=1;shadow=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="payments" value="charges">

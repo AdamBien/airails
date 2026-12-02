@@ -18,7 +18,7 @@ Generate valid draw.io XML and save as `<name>.drawio` using the Write tool.
 
 ## Style
 
-- all nodes: `rounded=1;whiteSpace=wrap;html=1;shadow=1;`
+- all nodes: `rounded=1;whiteSpace=wrap;html=1;shadow=1;` — except a realization package, `rounded=0;`
 - corner radius: `arcSize=10;`
 - font: `fontColor=#000000;fontSize=13;fontStyle=0;`
 
@@ -27,6 +27,7 @@ Generate valid draw.io XML and save as `<name>.drawio` using the Write tool.
 | Element | Shape | Fill | Border |
 |---|---|---|---|
 | Business Component (BC) | rounded rectangle | `#dae8fc` (light blue) | `#6c8ebf` |
+| Realization Package (RP) | sharp-cornered rectangle (`rounded=0;`) | `#dae8fc` (light blue) | `#6c8ebf` |
 | Subsystem container | container with title bar | `#f5f5f5` (light gray) | `#666666` |
 | External service | rounded rectangle, dashed | `#fff2cc` (light yellow) | `#d6b656` |
 | Boundary layer | rounded rectangle | `#d5e8d4` (light green) | `#82b366` |
@@ -35,7 +36,7 @@ Generate valid draw.io XML and save as `<name>.drawio` using the Write tool.
 
 ## Color Palette
 
-- BC blue: fill `#dae8fc`, border `#6c8ebf`
+- BC blue: fill `#dae8fc`, border `#6c8ebf` — RPs share it; the corners tell them apart
 - Subsystem gray: fill `#f5f5f5`, border `#666666`
 - External yellow: fill `#fff2cc`, border `#d6b656`
 - Boundary green: fill `#d5e8d4`, border `#82b366`
@@ -66,7 +67,7 @@ Color them by adding `fillColor=#ffffff;strokeColor=<layer-border>;`. Typical ic
 - consistent spacing: 40px between nodes, at least 120px where the edge between them carries a label, 20px padding inside containers
 - avoid crossing lines where possible
 - never route an edge through a node or along another edge — move the target into its own row or column, or pin the exit and entry points
-- with layers shown: stack a BC's layers top to bottom, place BCs left to right, and put the two ends of a cross-BC edge in the same row
+- with layers shown: stack a component's layers top to bottom, place components left to right, and put the two ends of a cross-component edge in the same row; the container of an RP is rounded like a BC's — its missing boundary tells it apart
 - use container shapes (`container=1;`) for subsystem grouping
 - default node size: `width=160;height=60;`
 

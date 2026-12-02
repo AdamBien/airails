@@ -9,7 +9,7 @@ description: Generate Mermaid overview diagrams for architecture and component v
 
 - prefer flowchart (graph) with TD or LR direction
 - wrap in ` ```mermaid ` fenced code block
-- use stadium-shaped nodes: `([text])`
+- use stadium-shaped nodes: `([text])`; a rectangle `[text]` only where the shape mapping below asks for one
 - use meaningful node IDs reflecting component names
 - node IDs are global — identical IDs merge into one node; prefix a layer node's ID with its BC: `OrdersBoundary`, `PaymentsControl`
 - use `-->` for dependencies, `-.->` for optional/async dependencies
@@ -23,7 +23,8 @@ description: Generate Mermaid overview diagrams for architecture and component v
 | Element | Mermaid syntax | Style class |
 |---|---|---|
 | Business Component (BC) | `Orders([Orders])` | `bc` |
-| Business Component with its layers shown | `subgraph Orders` | `bc` |
+| Realization Package (RP) | `Payments[Payments]` — rectangle, no boundary to round it | `bc` |
+| BC or RP with its layers shown | `subgraph Orders` | `bc` |
 | Subsystem | `subgraph Billing` | `subsystem` |
 | External service | `PayGW([Payment Gateway])` | `ext` |
 | Boundary layer | `OrdersBoundary([Boundary])` | `boundary` |
@@ -45,7 +46,7 @@ classDef entity fill:#fff2cc,stroke:#d6b656,color:#000
 
 ## Color Palette
 
-- BC blue: fill `#dae8fc`, border `#6c8ebf`
+- BC blue: fill `#dae8fc`, border `#6c8ebf` — RPs share it; the shape tells them apart
 - Subsystem gray: fill `#f5f5f5`, border `#666666`
 - External yellow: fill `#fff2cc`, border `#d6b656`
 - Boundary green: fill `#d5e8d4`, border `#82b366`
@@ -57,7 +58,7 @@ classDef entity fill:#fff2cc,stroke:#d6b656,color:#000
 ```mermaid
 graph LR
     subgraph Billing
-        Orders([Orders]) -->|charges| Payments([Payments])
+        Orders([Orders]) -->|charges| Payments[Payments]
     end
     Orders -.->|async| Notifications([Notifications])
     Payments -->|REST| PayGW([Payment Gateway])
