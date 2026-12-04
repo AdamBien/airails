@@ -12,7 +12,7 @@ An [AIrails.dev](https://airails.dev) skill creating high-level overview diagram
 - All formats show the same nodes and edges; the outline adds the one-line responsibility of each component and layer, quoted from the package doc where one exists
 - Asynchronous interactions are distinguished from synchronous calls
 
-No class diagrams, no sequence diagrams.
+No class diagrams, no sequence diagrams, and no history — [bce-evolution](../bce-evolution) animates how the components changed over the git log.
 
 ## Composition
 

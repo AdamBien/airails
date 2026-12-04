@@ -1,0 +1,1042 @@
+#!/usr/bin/env -S java --source 25
+
+/// Walks a git history, detects the BCE components in every first-parent commit and
+/// writes a self-contained HTML animation of how the business components evolved.
+interface Boundary {
+
+    String NAME = MethodHandles.lookup().lookupClass().getEnclosingClass().getName();
+    String VERSION = "2026-12-04.1";
+    String DEFAULT_OUTPUT = "bce-evolution.html";
+
+    static void run(List<String> args) throws Exception {
+        IO.println(NAME + " " + VERSION);
+        Entity.Invocation invocation;
+        try {
+            invocation = parse(args);
+        } catch (IllegalArgumentException e) {
+            System.err.println(e.getMessage());
+            IO.println(usage());
+            System.exit(1);
+            return;
+        }
+        if (invocation.help()) {
+            IO.println(usage());
+            return;
+        }
+        if (invocation.version()) {
+            return;
+        }
+        var repo = invocation.repo().toAbsolutePath().normalize();
+        List<Entity.Commit> commits;
+        try {
+            commits = Control.Git.commits(repo, invocation.tagsOnly());
+        } catch (IllegalStateException e) {
+            System.err.println(e.getMessage());
+            System.exit(1);
+            return;
+        }
+        System.err.println("scanning " + commits.size() + " commits in " + repo);
+        List<Entity.Frame> frames;
+        try (var blobs = Control.Blobs.open(repo)) {
+            frames = Control.History.frames(repo, commits, blobs);
+        }
+        frames = Control.History.sample(frames, invocation.max());
+        if (frames.isEmpty()) {
+            System.err.println("no BCE components found in the first-parent history of " + repo);
+            System.exit(2);
+            return;
+        }
+        IO.println(Entity.Report.of(repo, commits.size(), frames));
+        var title = repo.getFileName().toString();
+        var json = Control.Json.document(title, commits.size(), frames);
+        if (invocation.json() != null) {
+            Files.writeString(invocation.json(), json);
+            IO.println("wrote " + invocation.json());
+        }
+        Files.writeString(invocation.out(), Control.Page.render(title, json));
+        IO.println("wrote " + invocation.out());
+    }
+
+    static Entity.Invocation parse(List<String> args) {
+        var repo = Path.of(".");
+        var out = Path.of(DEFAULT_OUTPUT);
+        Path json = null;
+        var max = 0;
+        var tagsOnly = false;
+        var help = false;
+        var version = false;
+        for (var i = 0; i < args.size(); i++) {
+            var arg = args.get(i);
+            switch (arg) {
+                case "-help" -> help = true;
+                case "-version" -> version = true;
+                case "-tags" -> tagsOnly = true;
+                case "-repo" -> repo = Path.of(value(args, ++i, arg));
+                case "-out" -> out = Path.of(value(args, ++i, arg));
+                case "-json" -> json = Path.of(value(args, ++i, arg));
+                case "-max" -> max = Integer.parseInt(value(args, ++i, arg));
+                default -> repo = positional(arg);
+            }
+        }
+        return new Entity.Invocation(repo, out, json, max, tagsOnly, help, version);
+    }
+
+    static String value(List<String> args, int index, String option) {
+        if (index >= args.size()) {
+            throw new IllegalArgumentException("option " + option + " needs a value");
+        }
+        return args.get(index);
+    }
+
+    static Path positional(String arg) {
+        if (arg.startsWith("-")) {
+            throw new IllegalArgumentException("unknown option " + arg);
+        }
+        return Path.of(arg);
+    }
+
+    static String usage() {
+        return """
+                Usage: %s [repository] [options]
+                  repository      git working tree to analyze (default: current directory)
+                  -out <file>     HTML animation to write (default: %s)
+                  -json <file>    also write the frames as JSON
+                  -max <n>        keep at most n frames, evenly sampled (default: every structural change)
+                  -tags           sample only tagged commits and HEAD
+                  -help           show this help
+                  -version        show version
+
+                One frame per first-parent commit that adds, removes, promotes, or demotes a
+                component or changes a cross-component dependency. Commits before the first
+                component and test, system-test (-st) and build trees are ignored.
+                """.formatted(NAME, DEFAULT_OUTPUT);
+    }
+}
+
+interface Control {
+
+    interface Git {
+
+        String FORMAT = "%H%x09%cs%x09%an%x09%D%x09%s";
+
+        static List<Entity.Commit> commits(Path repo, boolean tagsOnly) {
+            var all = execute(repo, "log", "--first-parent", "--reverse", "--format=" + FORMAT, "HEAD").stream()
+                    .map(Entity.Commit::parse)
+                    .toList();
+            if (!tagsOnly || all.isEmpty()) {
+                return all;
+            }
+            var head = all.getLast();
+            return all.stream()
+                    .filter(commit -> commit.tagged() || commit == head)
+                    .toList();
+        }
+
+        static List<Entity.TreeEntry> tree(Path repo, String sha) {
+            return execute(repo, "ls-tree", "-r", sha).stream()
+                    .map(Entity.TreeEntry::parse)
+                    .flatMap(Optional::stream)
+                    .toList();
+        }
+
+        static List<String> execute(Path repo, String... arguments) {
+            var command = Stream.concat(Stream.of("git", "-C", repo.toString()), Stream.of(arguments)).toList();
+            try {
+                var process = new ProcessBuilder(command).start();
+                String output;
+                String error;
+                try (var in = process.getInputStream(); var err = process.getErrorStream()) {
+                    output = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                    error = new String(err.readAllBytes(), StandardCharsets.UTF_8);
+                }
+                if (process.waitFor() != 0) {
+                    throw new IllegalStateException("git " + String.join(" ", arguments) + " failed: " + error.strip());
+                }
+                return output.lines().toList();
+            } catch (IOException | InterruptedException e) {
+                throw new IllegalStateException("cannot run git in " + repo + ": " + e.getMessage(), e);
+            }
+        }
+    }
+
+    /// One `git cat-file --batch` process for the whole walk; references are cached per blob,
+    /// so a file is parsed once however many commits carry it unchanged.
+    record Blobs(Process process, OutputStream requests, InputStream responses, Map<String, List<Entity.Reference>> cache) implements AutoCloseable {
+
+        static Blobs open(Path repo) throws IOException {
+            var process = new ProcessBuilder("git", "-C", repo.toString(), "cat-file", "--batch")
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start();
+            return new Blobs(process, process.getOutputStream(), new BufferedInputStream(process.getInputStream()), new HashMap<>());
+        }
+
+        List<Entity.Reference> references(Entity.SourceFile file) throws IOException {
+            var cached = this.cache.get(file.sha());
+            if (cached != null) {
+                return cached;
+            }
+            var references = Scan.references(file.language(), content(file.sha()));
+            this.cache.put(file.sha(), references);
+            return references;
+        }
+
+        String content(String sha) throws IOException {
+            this.requests.write((sha + "\n").getBytes(StandardCharsets.UTF_8));
+            this.requests.flush();
+            var header = readLine().split(" ");
+            if (header.length < 3) {
+                return "";
+            }
+            var bytes = this.responses.readNBytes(Integer.parseInt(header[2]));
+            this.responses.read();
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+
+        String readLine() throws IOException {
+            var line = new ByteArrayOutputStream();
+            int b;
+            while ((b = this.responses.read()) != -1 && b != '\n') {
+                line.write(b);
+            }
+            return line.toString(StandardCharsets.UTF_8);
+        }
+
+        @Override
+        public void close() throws IOException {
+            this.requests.close();
+            this.process.destroy();
+        }
+    }
+
+    interface Scan {
+
+        Pattern JAVA_IMPORT = Pattern.compile("^\\s*import\\s+(static\\s+)?([\\w.]+)", Pattern.MULTILINE);
+        Pattern SCRIPT_IMPORT = Pattern.compile("(?:from|import)\\s*\\(?\\s*[\"']([^\"']+)[\"']");
+
+        static Entity.Snapshot snapshot(List<Entity.TreeEntry> tree, Blobs blobs) throws IOException {
+            var files = tree.stream()
+                    .map(Entity.SourceFile::of)
+                    .flatMap(Optional::stream)
+                    .toList();
+            var byDirectory = files.stream()
+                    .collect(Collectors.groupingBy(Entity.SourceFile::componentDir, TreeMap::new, Collectors.toList()));
+            var components = new TreeMap<String, Entity.Component>();
+            var directories = new TreeMap<String, String>();
+            byDirectory.forEach((directory, members) -> register(directory, members, components, directories));
+            var edges = new TreeMap<String, Entity.Edge>();
+            for (var file : files) {
+                for (var reference : blobs.references(file)) {
+                    resolve(reference, file, directories)
+                            .filter(target -> !target.id().equals(directories.get(file.componentDir())))
+                            .ifPresent(target -> link(directories.get(file.componentDir()), target, edges));
+                }
+            }
+            return new Entity.Snapshot(components, edges);
+        }
+
+        static void register(String directory, List<Entity.SourceFile> members, Map<String, Entity.Component> components, Map<String, String> directories) {
+            var component = Entity.Component.of(members);
+            components.merge(component.id(), component, Entity.Component::merge);
+            directories.put(directory, component.id());
+        }
+
+        static void link(String from, Entity.Target target, Map<String, Entity.Edge> edges) {
+            var edge = new Entity.Edge(from, target.id(), target.layer().equals("boundary"));
+            edges.merge(edge.key(), edge, Entity.Edge::merge);
+        }
+
+        static Optional<Entity.Target> resolve(Entity.Reference reference, Entity.SourceFile file, Map<String, String> directories) {
+            var candidate = reference.relative()
+                    ? Path.of(file.path()).resolveSibling(reference.path()).normalize().toString()
+                    : join(file.sourceRoot(), reference.path());
+            return directories.keySet().stream()
+                    .filter(directory -> candidate.startsWith(directory + "/"))
+                    .max(Comparator.comparingInt(String::length))
+                    .map(directory -> target(directories.get(directory), candidate.substring(directory.length() + 1)));
+        }
+
+        static Entity.Target target(String id, String rest) {
+            var slash = rest.indexOf('/');
+            return new Entity.Target(id, slash < 0 ? rest : rest.substring(0, slash));
+        }
+
+        static String join(String root, String path) {
+            return root.isEmpty() ? path : root + "/" + path;
+        }
+
+        static List<Entity.Reference> references(Entity.Language language, String content) {
+            return switch (language) {
+                case JAVA -> JAVA_IMPORT.matcher(content).results().map(Scan::javaReference).toList();
+                case SCRIPT -> SCRIPT_IMPORT.matcher(content).results()
+                        .map(match -> match.group(1))
+                        .filter(Scan::isRelative)
+                        .map(path -> new Entity.Reference(true, path))
+                        .toList();
+                case OTHER -> List.of();
+            };
+        }
+
+        static Entity.Reference javaReference(MatchResult match) {
+            var name = match.group(2);
+            var wildcard = name.endsWith(".");
+            var dropped = (wildcard ? 0 : 1) + (match.group(1) == null ? 0 : 1);
+            var segments = Stream.of(name.split("\\.")).filter(segment -> !segment.isEmpty()).toList();
+            var kept = Math.max(0, segments.size() - dropped);
+            return new Entity.Reference(false, String.join("/", segments.subList(0, kept)));
+        }
+
+        static boolean isRelative(String path) {
+            return path.startsWith(".");
+        }
+    }
+
+    interface History {
+
+        static List<Entity.Frame> frames(Path repo, List<Entity.Commit> commits, Blobs blobs) throws IOException {
+            var snapshots = new ArrayList<Entity.Frame>();
+            var previous = Entity.Snapshot.EMPTY;
+            for (var commit : commits) {
+                var snapshot = Scan.snapshot(Git.tree(repo, commit.sha()), blobs);
+                if (snapshot.isEmpty() && snapshots.isEmpty()) {
+                    continue;
+                }
+                if (snapshot.sameStructure(previous)) {
+                    continue;
+                }
+                snapshots.add(new Entity.Frame(commit, snapshot, List.of()));
+                previous = snapshot;
+            }
+            return withChanges(withoutSingleModule(snapshots));
+        }
+
+        /// A repository with one module carries its name on every component id; dropping it
+        /// keeps the labels short. With several modules the prefix tells the components apart.
+        static List<Entity.Frame> withoutSingleModule(List<Entity.Frame> frames) {
+            var modules = frames.stream()
+                    .flatMap(frame -> frame.snapshot().components().values().stream())
+                    .map(Entity.Component::module)
+                    .collect(Collectors.toSet());
+            if (modules.size() != 1 || modules.contains("")) {
+                return frames;
+            }
+            var prefix = modules.iterator().next() + "/";
+            return frames.stream()
+                    .map(frame -> new Entity.Frame(frame.commit(), frame.snapshot().withoutPrefix(prefix), List.of()))
+                    .toList();
+        }
+
+        static List<Entity.Frame> withChanges(List<Entity.Frame> frames) {
+            var result = new ArrayList<Entity.Frame>();
+            var previous = Entity.Snapshot.EMPTY;
+            for (var frame : frames) {
+                result.add(new Entity.Frame(frame.commit(), frame.snapshot(), Entity.Snapshot.diff(previous, frame.snapshot())));
+                previous = frame.snapshot();
+            }
+            return result;
+        }
+
+        static List<Entity.Frame> sample(List<Entity.Frame> frames, int max) {
+            if (max <= 0 || frames.size() <= max) {
+                return frames;
+            }
+            return withChanges(IntStream.range(0, max)
+                    .map(i -> Math.round((float) i * (frames.size() - 1) / (max - 1)))
+                    .distinct()
+                    .mapToObj(frames::get)
+                    .toList());
+        }
+    }
+
+    interface Json {
+
+        static String document(String title, int commits, List<Entity.Frame> frames) {
+            return "{\"title\":%s,\"generated\":%s,\"commits\":%d,\"frames\":[%s]}".formatted(
+                    string(title), string(LocalDate.now().toString()), commits,
+                    frames.stream().map(Json::frame).collect(Collectors.joining(",")));
+        }
+
+        static String frame(Entity.Frame frame) {
+            var commit = frame.commit();
+            return "{\"sha\":%s,\"date\":%s,\"author\":%s,\"subject\":%s,\"components\":[%s],\"edges\":[%s],\"changes\":[%s]}".formatted(
+                    string(commit.sha()), string(commit.date()), string(commit.author()), string(commit.subject()),
+                    frame.snapshot().components().values().stream().map(Json::component).collect(Collectors.joining(",")),
+                    frame.snapshot().edges().values().stream().map(Json::edge).collect(Collectors.joining(",")),
+                    frame.changes().stream().map(Json::change).collect(Collectors.joining(",")));
+        }
+
+        static String component(Entity.Component component) {
+            return "{\"id\":%s,\"kind\":%s,\"layers\":[%s],\"files\":%d}".formatted(
+                    string(component.id()), string(component.kind().name()),
+                    component.layers().stream().map(Json::string).collect(Collectors.joining(",")),
+                    component.files());
+        }
+
+        static String edge(Entity.Edge edge) {
+            return "{\"from\":%s,\"to\":%s,\"violation\":%b}".formatted(string(edge.from()), string(edge.to()), edge.violation());
+        }
+
+        static String change(Entity.Change change) {
+            return "{\"type\":%s,\"symbol\":%s,\"text\":%s}".formatted(
+                    string(change.type().name().toLowerCase()), string(change.type().symbol()), string(change.text()));
+        }
+
+        static String string(String value) {
+            var escaped = new StringBuilder("\"");
+            value.chars().forEach(c -> escaped.append(escape(c)));
+            return escaped.append('"').toString();
+        }
+
+        static String escape(int c) {
+            return switch (c) {
+                case '"' -> "\\\"";
+                case '\\' -> "\\\\";
+                case '\n' -> "\\n";
+                case '\r' -> "\\r";
+                case '\t' -> "\\t";
+                case '<' -> "\\u003c";
+                default -> c < ' ' ? "\\u%04x".formatted(c) : Character.toString(c);
+            };
+        }
+    }
+
+    interface Page {
+
+        static String render(String title, String json) {
+            return TEMPLATE.replace("__TITLE__", escapeHtml(title)).replace("__DATA__", json);
+        }
+
+        static String escapeHtml(String text) {
+            return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        }
+
+        String TEMPLATE = """
+                <!doctype html>
+                <html lang="en">
+                <head>
+                <meta charset="utf-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1">
+                <title>__TITLE__ BC evolution</title>
+                <style>
+                :root {
+                  color-scheme: light dark;
+                  --bg: #f6f7f9; --fg: #1b1d21; --muted: #646a73; --panel: #ffffff; --line: #d9dde3;
+                  --bc-fill: #dae8fc; --bc-stroke: #6c8ebf; --edge: #7b818a;
+                  --added: #2e8b57; --removed: #c0392b; --changed: #d68a00; --accent: #6c8ebf;
+                }
+                @media (prefers-color-scheme: dark) {
+                  :root:not([data-theme="light"]) {
+                    --bg: #141618; --fg: #e9eaec; --muted: #9aa0a8; --panel: #1d2024; --line: #30343a;
+                    --bc-fill: #2b3a55; --bc-stroke: #8fb0e0; --edge: #9aa0a8;
+                    --added: #5ccb8a; --removed: #ef6b5c; --changed: #f0b23a; --accent: #8fb0e0;
+                    color-scheme: dark;
+                  }
+                }
+                :root[data-theme="dark"] {
+                  --bg: #141618; --fg: #e9eaec; --muted: #9aa0a8; --panel: #1d2024; --line: #30343a;
+                  --bc-fill: #2b3a55; --bc-stroke: #8fb0e0; --edge: #9aa0a8;
+                  --added: #5ccb8a; --removed: #ef6b5c; --changed: #f0b23a; --accent: #8fb0e0;
+                  color-scheme: dark;
+                }
+                * { box-sizing: border-box; }
+                body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+                header { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: baseline; padding-block: .75rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); }
+                header h1 { font-size: 1.15rem; margin: 0; }
+                header .sub { color: var(--muted); font-size: .9rem; }
+                main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem); gap: 1rem; padding-block: 1rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+                @media (max-width: 56rem) { main { grid-template-columns: minmax(0, 1fr); } }
+                .stage { min-width: 0; }
+                svg { display: block; width: 100%; height: auto; max-height: 72vh; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; touch-action: none; }
+                .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
+                .controls button { font: inherit; padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--fg); cursor: pointer; }
+                .controls button:hover { border-color: var(--accent); }
+                .controls input[type=range] { flex: 1 1 10rem; accent-color: var(--accent); }
+                .controls select { font: inherit; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .25rem; }
+                .counter { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 4.5rem; text-align: right; }
+                aside { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .9rem 1rem; align-self: start; }
+                aside h2 { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 .4rem; }
+                aside .subject { font-weight: 600; margin: 0 0 .25rem; overflow-wrap: anywhere; }
+                aside .meta { color: var(--muted); font-size: .9rem; margin: 0 0 .9rem; font-variant-numeric: tabular-nums; }
+                aside .meta code { font-size: .85em; }
+                aside .stats { margin: 0 0 .9rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+                aside .stats b { font-size: 1.3rem; display: block; line-height: 1.1; }
+                aside .stats span { color: var(--muted); font-size: .85rem; }
+                .changes { list-style: none; margin: 0; padding: 0; }
+                .changes li { padding: .15rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+                .changes li::before { content: attr(data-symbol); display: inline-block; width: 1.2rem; font-weight: 700; }
+                .changes li[data-type=added]::before, .changes li[data-type=linked]::before { color: var(--added); }
+                .changes li[data-type=removed]::before, .changes li[data-type=unlinked]::before { color: var(--removed); }
+                .changes li[data-type=promoted]::before, .changes li[data-type=demoted]::before { color: var(--changed); }
+                .changes .empty { color: var(--muted); }
+                footer { padding-block: 0 1rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); color: var(--muted); font-size: .85rem; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+                footer i { display: inline-block; width: .9em; height: .9em; vertical-align: -0.1em; margin-right: .3em; border: 1.5px solid var(--bc-stroke); background: var(--bc-fill); }
+                footer i.bc { border-radius: 4px; }
+                footer i.added { border-color: var(--added); border-width: 2.5px; }
+                footer i.removed { border-color: var(--removed); border-style: dashed; }
+                footer i.changed { border-color: var(--changed); border-width: 2.5px; }
+                footer i.violation { width: 1.4em; height: 0; border-width: 0 0 2px; border-style: dotted; border-color: var(--edge); background: none; vertical-align: .25em; }
+                .node rect { fill: var(--bc-fill); stroke: var(--bc-stroke); stroke-width: 1.5; transition: stroke .3s, rx .3s; }
+                .node text { fill: var(--fg); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+                .node { cursor: grab; transition: opacity .4s; }
+                .node:active { cursor: grabbing; }
+                .node[data-state=absent], .edge[data-state=absent] { display: none; }
+                .node[data-state=added] rect { stroke: var(--added); stroke-width: 3; }
+                .node[data-state=removed] { opacity: .45; }
+                .node[data-state=removed] rect { stroke: var(--removed); stroke-dasharray: 6 4; }
+                .node[data-state=changed] rect { stroke: var(--changed); stroke-width: 3; }
+                .edge { fill: none; stroke: var(--edge); stroke-width: 1.5; marker-end: url(#arrow); transition: opacity .4s; }
+                .edge[data-state=added] { stroke: var(--added); stroke-width: 2.5; marker-end: url(#arrow-added); }
+                .edge[data-state=removed] { stroke: var(--removed); opacity: .6; marker-end: url(#arrow-removed); }
+                .edge[data-state=removed], .edge[data-violation=true] { stroke-dasharray: 6 4; }
+                .edge[data-violation=true] { stroke-dasharray: 2 4; }
+                @media (prefers-reduced-motion: reduce) { .node, .edge, .node rect { transition: none; } }
+                </style>
+                </head>
+                <body>
+                <header>
+                  <h1>__TITLE__</h1>
+                  <span class="sub">evolution of business components, <span id="summary"></span></span>
+                </header>
+                <main>
+                  <section class="stage" aria-label="component graph">
+                    <svg id="graph" role="img" aria-label="business components and their dependencies">
+                      <defs>
+                        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" style="fill: var(--edge)"></path></marker>
+                        <marker id="arrow-added" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" style="fill: var(--added)"></path></marker>
+                        <marker id="arrow-removed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" style="fill: var(--removed)"></path></marker>
+                      </defs>
+                    </svg>
+                    <div class="controls">
+                      <button id="first" title="first frame (Home)">&#9198;</button>
+                      <button id="prev" title="previous frame (left arrow)">&#9664;</button>
+                      <button id="play" title="play / pause (space)">&#9654;</button>
+                      <button id="next" title="next frame (right arrow)">&#9654;&#65038;&#9654;&#65038;</button>
+                      <button id="last" title="last frame (End)">&#9197;</button>
+                      <input id="slider" type="range" min="0" value="0" aria-label="frame">
+                      <span class="counter" id="counter"></span>
+                      <select id="speed" aria-label="playback speed">
+                        <option value="2500">slow</option>
+                        <option value="1200" selected>normal</option>
+                        <option value="500">fast</option>
+                      </select>
+                    </div>
+                  </section>
+                  <aside aria-live="polite">
+                    <h2>Commit</h2>
+                    <p class="subject" id="subject"></p>
+                    <p class="meta" id="meta"></p>
+                    <div class="stats">
+                      <div><b id="bcs">0</b><span>BCs</span></div>
+                      <div><b id="rps">0</b><span>RPs</span></div>
+                      <div><b id="deps">0</b><span id="deps-label">dependencies</span></div>
+                    </div>
+                    <h2>Changes in this commit</h2>
+                    <ul class="changes" id="changes"></ul>
+                  </aside>
+                </main>
+                <footer>
+                  <span><i class="bc"></i>business component</span>
+                  <span><i></i>realization package</span>
+                  <span><i class="bc added"></i>added</span>
+                  <span><i class="bc removed"></i>removed</span>
+                  <span><i class="bc changed"></i>kind changed</span>
+                  <span><i class="violation"></i>dependency into a boundary</span>
+                  <span>drag nodes to rearrange</span>
+                </footer>
+                <script id="data" type="application/json">__DATA__</script>
+                <script>
+                (() => {
+                  const data = JSON.parse(document.getElementById('data').textContent);
+                  const frames = data.frames;
+                  const NS = 'http://www.w3.org/2000/svg';
+                  const NODE_H = 44, H_GAP = 36, V_GAP = 84, PAD = 28;
+
+                  const order = [];
+                  frames.forEach(f => f.components.forEach(c => { if (!order.includes(c.id)) order.push(c.id); }));
+                  const edgeUnion = {};
+                  frames.forEach(f => f.edges.forEach(e => { edgeUnion[e.from + '>' + e.to] = e; }));
+                  const preds = {};
+                  order.forEach(id => { preds[id] = []; });
+                  Object.values(edgeUnion).forEach(e => { if (e.from !== e.to && !preds[e.to].includes(e.from)) preds[e.to].push(e.from); });
+                  const rank = {};
+                  const rankOf = (id, trail) => {
+                    if (rank[id] !== undefined) return rank[id];
+                    if (trail.includes(id)) return 0;
+                    let r = 0;
+                    preds[id].forEach(p => { r = Math.max(r, rankOf(p, trail.concat(id)) + 1); });
+                    rank[id] = r;
+                    return r;
+                  };
+                  order.forEach(id => rankOf(id, []));
+
+                  const width = id => Math.max(120, 28 + id.length * 8.5);
+                  const rowMap = new Map();
+                  order.forEach(id => { if (!rowMap.has(rank[id])) rowMap.set(rank[id], []); rowMap.get(rank[id]).push(id); });
+                  const rows = [...rowMap.keys()].sort((a, b) => a - b).map(r => rowMap.get(r));
+                  const rowWidths = rows.map(row => row.reduce((w, id) => w + width(id), 0) + H_GAP * (row.length - 1));
+                  const totalW = Math.max(...rowWidths, 320) + 2 * PAD;
+                  const totalH = rows.length * NODE_H + (rows.length - 1) * V_GAP + 2 * PAD;
+                  const pos = {};
+                  rows.forEach((row, r) => {
+                    let x = (totalW - rowWidths[r]) / 2;
+                    row.forEach(id => { pos[id] = { x, y: PAD + r * (NODE_H + V_GAP), w: width(id), h: NODE_H }; x += width(id) + H_GAP; });
+                  });
+
+                  const svg = document.getElementById('graph');
+                  svg.setAttribute('viewBox', '0 0 ' + totalW + ' ' + totalH);
+                  const el = (name, attrs) => {
+                    const e = document.createElementNS(NS, name);
+                    Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
+                    return e;
+                  };
+                  const edgeLayer = el('g'), nodeLayer = el('g');
+                  svg.append(edgeLayer, nodeLayer);
+                  const edgeEls = {};
+                  Object.keys(edgeUnion).forEach(key => {
+                    const p = el('path', { class: 'edge', 'data-violation': edgeUnion[key].violation, 'data-state': 'absent' });
+                    edgeEls[key] = p;
+                    edgeLayer.appendChild(p);
+                  });
+                  const translate = id => 'translate(' + pos[id].x + ' ' + pos[id].y + ')';
+                  const nodeEls = {}, titleEls = {};
+                  order.forEach(id => {
+                    const g = el('g', { class: 'node', 'data-state': 'absent' });
+                    const rect = el('rect', { width: pos[id].w, height: NODE_H });
+                    const text = el('text', { x: pos[id].w / 2, y: NODE_H / 2 });
+                    text.textContent = id;
+                    const title = el('title');
+                    g.append(title, rect, text);
+                    g.setAttribute('transform', translate(id));
+                    nodeEls[id] = g;
+                    titleEls[id] = title;
+                    nodeLayer.appendChild(g);
+                    enableDrag(g, id);
+                  });
+
+                  function edgePath(key) {
+                    const e = edgeUnion[key];
+                    const a = pos[e.from], b = pos[e.to];
+                    const twin = edgeUnion[e.to + '>' + e.from] ? (e.from < e.to ? 10 : -10) : 0;
+                    const ax = a.x + a.w / 2 + twin, bx = b.x + b.w / 2 + twin;
+                    if (Math.abs(a.y - b.y) < NODE_H) {
+                      const dir = bx > ax ? 1 : -1;
+                      const x1 = a.x + (dir > 0 ? a.w : 0), x2 = b.x + (dir > 0 ? 0 : b.w);
+                      const y = a.y + a.h / 2 + twin;
+                      const bulge = y + (twin >= 0 ? 1 : -1) * 36 * Math.min(3, Math.abs(x2 - x1) / 200);
+                      return 'M' + x1 + ' ' + y + ' Q' + (x1 + x2) / 2 + ' ' + bulge + ' ' + x2 + ' ' + y;
+                    }
+                    const down = b.y > a.y;
+                    const y1 = down ? a.y + a.h : a.y, y2 = down ? b.y : b.y + b.h;
+                    const mid = (y1 + y2) / 2;
+                    return 'M' + ax + ' ' + y1 + ' C' + ax + ' ' + mid + ' ' + bx + ' ' + mid + ' ' + bx + ' ' + y2;
+                  }
+                  function drawEdges() { Object.keys(edgeEls).forEach(key => edgeEls[key].setAttribute('d', edgePath(key))); }
+                  drawEdges();
+
+                  function enableDrag(g, id) {
+                    let start = null;
+                    g.addEventListener('pointerdown', ev => {
+                      start = { px: ev.clientX, py: ev.clientY, x: pos[id].x, y: pos[id].y };
+                      g.setPointerCapture(ev.pointerId);
+                    });
+                    g.addEventListener('pointermove', ev => {
+                      if (!start) return;
+                      const s = totalW / svg.getBoundingClientRect().width;
+                      pos[id].x = start.x + (ev.clientX - start.px) * s;
+                      pos[id].y = start.y + (ev.clientY - start.py) * s;
+                      g.setAttribute('transform', translate(id));
+                      drawEdges();
+                    });
+                    const stop = () => { start = null; };
+                    g.addEventListener('pointerup', stop);
+                    g.addEventListener('pointercancel', stop);
+                  }
+
+                  const byId = list => list.reduce((m, c) => { m[c.id] = c; return m; }, {});
+                  const edgeKeys = list => list.reduce((m, e) => { m[e.from + '>' + e.to] = e; return m; }, {});
+                  const $ = id => document.getElementById(id);
+                  const slider = $('slider'), playButton = $('play');
+                  slider.max = frames.length - 1;
+                  $('summary').textContent = frames.length + ' structural changes across ' + data.commits + ' commits';
+                  let current = 0, timer = null;
+
+                  function show(i) {
+                    current = Math.max(0, Math.min(frames.length - 1, i));
+                    const f = frames[current], p = current > 0 ? frames[current - 1] : { components: [], edges: [] };
+                    const now = byId(f.components), before = byId(p.components);
+                    order.forEach(id => {
+                      const n = now[id], b = before[id], g = nodeEls[id];
+                      g.dataset.state = n ? (b ? (b.kind !== n.kind ? 'changed' : 'present') : 'added') : (b ? 'removed' : 'absent');
+                      const shown = n || b;
+                      if (shown) {
+                        const radius = shown.kind === 'BC' ? 10 : 0;
+                        g.children[1].setAttribute('rx', radius);
+                        g.children[1].setAttribute('ry', radius);
+                        titleEls[id].textContent = id + ' (' + shown.kind + '): ' + shown.layers.join(', ') + ', ' + shown.files + ' file' + (shown.files === 1 ? '' : 's');
+                      }
+                    });
+                    const nowE = edgeKeys(f.edges), beforeE = edgeKeys(p.edges);
+                    Object.keys(edgeEls).forEach(key => {
+                      const n = nowE[key], b = beforeE[key];
+                      edgeEls[key].dataset.state = n ? (b ? 'present' : 'added') : (b ? 'removed' : 'absent');
+                    });
+                    slider.value = current;
+                    $('counter').textContent = (current + 1) + ' / ' + frames.length;
+                    $('subject').textContent = f.subject;
+                    $('meta').innerHTML = f.date + ' &middot; <code>' + f.sha.slice(0, 7) + '</code> &middot; ' + escape(f.author);
+                    $('bcs').textContent = f.components.filter(c => c.kind === 'BC').length;
+                    $('rps').textContent = f.components.filter(c => c.kind === 'RP').length;
+                    $('deps').textContent = f.edges.length;
+                    $('deps-label').textContent = f.edges.length === 1 ? 'dependency' : 'dependencies';
+                    const list = $('changes');
+                    list.replaceChildren();
+                    f.changes.forEach(c => {
+                      const li = document.createElement('li');
+                      li.dataset.type = c.type;
+                      li.dataset.symbol = c.symbol;
+                      li.textContent = c.text;
+                      list.appendChild(li);
+                    });
+                    if (f.changes.length === 0) {
+                      const li = document.createElement('li');
+                      li.className = 'empty';
+                      li.textContent = 'no structural change';
+                      list.appendChild(li);
+                    }
+                    history.replaceState(null, '', '#' + (current + 1));
+                  }
+                  function escape(text) {
+                    const d = document.createElement('div');
+                    d.textContent = text;
+                    return d.innerHTML;
+                  }
+                  function stop() {
+                    if (timer) clearInterval(timer);
+                    timer = null;
+                    playButton.innerHTML = '&#9654;';
+                  }
+                  function play() {
+                    if (current >= frames.length - 1) show(0);
+                    timer = setInterval(() => { if (current >= frames.length - 1) stop(); else show(current + 1); }, Number($('speed').value));
+                    playButton.innerHTML = '&#10074;&#10074;';
+                  }
+                  playButton.addEventListener('click', () => timer ? stop() : play());
+                  $('speed').addEventListener('change', () => { if (timer) { stop(); play(); } });
+                  $('first').addEventListener('click', () => { stop(); show(0); });
+                  $('last').addEventListener('click', () => { stop(); show(frames.length - 1); });
+                  $('prev').addEventListener('click', () => { stop(); show(current - 1); });
+                  $('next').addEventListener('click', () => { stop(); show(current + 1); });
+                  slider.addEventListener('input', () => { stop(); show(Number(slider.value)); });
+                  document.addEventListener('keydown', ev => {
+                    if (ev.target.tagName === 'SELECT' || ev.target.tagName === 'INPUT') return;
+                    if (ev.key === 'ArrowRight') { stop(); show(current + 1); }
+                    else if (ev.key === 'ArrowLeft') { stop(); show(current - 1); }
+                    else if (ev.key === 'Home') { stop(); show(0); }
+                    else if (ev.key === 'End') { stop(); show(frames.length - 1); }
+                    else if (ev.key === ' ') { ev.preventDefault(); timer ? stop() : play(); }
+                  });
+                  const initial = parseInt(location.hash.slice(1), 10);
+                  show(isNaN(initial) ? 0 : initial - 1);
+                })();
+                </script>
+                </body>
+                </html>
+                """;
+    }
+}
+
+interface Entity {
+
+    record Invocation(Path repo, Path out, Path json, int max, boolean tagsOnly, boolean help, boolean version) {}
+
+    record Commit(String sha, String date, String author, String decoration, String subject) {
+
+        static Commit parse(String line) {
+            var parts = line.split("\t", 5);
+            return new Commit(parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : "", parts.length > 4 ? parts[4] : "");
+        }
+
+        boolean tagged() {
+            return this.decoration.contains("tag: ");
+        }
+
+        String shortSha() {
+            return this.sha.substring(0, 7);
+        }
+    }
+
+    record TreeEntry(String sha, String path) {
+
+        static Optional<TreeEntry> parse(String line) {
+            var tab = line.indexOf('\t');
+            if (tab < 0) {
+                return Optional.empty();
+            }
+            var meta = line.substring(0, tab).split(" ");
+            if (meta.length < 3 || !meta[1].equals("blob")) {
+                return Optional.empty();
+            }
+            return Optional.of(new TreeEntry(meta[2], line.substring(tab + 1)));
+        }
+    }
+
+    enum Language {
+        JAVA(Set.of("java", "kt")),
+        SCRIPT(Set.of("js", "mjs", "ts", "tsx", "jsx")),
+        OTHER(Set.of("py", "go", "cs", "rs", "rb", "php", "swift"));
+
+        final Set<String> extensions;
+
+        Language(Set<String> extensions) {
+            this.extensions = extensions;
+        }
+
+        static Optional<Language> of(String fileName) {
+            var dot = fileName.lastIndexOf('.');
+            if (dot < 0) {
+                return Optional.empty();
+            }
+            var extension = fileName.substring(dot + 1).toLowerCase();
+            return Stream.of(values()).filter(language -> language.extensions.contains(extension)).findFirst();
+        }
+    }
+
+    /// A source file inside a component's layer directory, with the source root its
+    /// package names are relative to (`src/main/java`, `src`, or the repository root).
+    record SourceFile(String path, String sha, String componentDir, String componentName, String layer, String module, String sourceRoot, Language language) {
+
+        static final Set<String> LAYERS = Set.of("boundary", "control", "entity");
+        static final Set<String> EXCLUDED = Set.of("test", "tests", "node_modules", "target", "build", "dist", ".git");
+        static final Set<String> RESERVED = Set.of("src", "main", "java", "kotlin", "js", "resources", "webapp");
+        static final String SYSTEM_TEST_SUFFIX = "-st";
+
+        static Optional<SourceFile> of(TreeEntry entry) {
+            var segments = entry.path().split("/");
+            if (Stream.of(segments).anyMatch(EXCLUDED::contains)) {
+                return Optional.empty();
+            }
+            var language = Language.of(segments[segments.length - 1]);
+            if (language.isEmpty()) {
+                return Optional.empty();
+            }
+            var layerIndex = layerIndex(segments);
+            if (layerIndex < 0) {
+                return Optional.empty();
+            }
+            var sourceIndex = sourceRootIndex(segments, layerIndex);
+            var module = String.join("/", Arrays.copyOfRange(segments, 0, Math.max(0, sourceIndex)));
+            if (isSystemTestModule(module)) {
+                return Optional.empty();
+            }
+            var sourceRoot = String.join("/", Arrays.copyOfRange(segments, 0, sourceRootEnd(segments, sourceIndex)));
+            return Optional.of(new SourceFile(
+                    entry.path(), entry.sha(),
+                    String.join("/", Arrays.copyOfRange(segments, 0, layerIndex)),
+                    segments[layerIndex - 1], segments[layerIndex], module, sourceRoot, language.get()));
+        }
+
+        static int layerIndex(String[] segments) {
+            return IntStream.range(1, segments.length - 1)
+                    .filter(i -> LAYERS.contains(segments[i]) && !RESERVED.contains(segments[i - 1]))
+                    .findFirst()
+                    .orElse(-1);
+        }
+
+        static int sourceRootIndex(String[] segments, int layerIndex) {
+            return IntStream.range(0, layerIndex - 1)
+                    .filter(i -> segments[i].equals("src"))
+                    .findFirst()
+                    .orElse(-1);
+        }
+
+        static int sourceRootEnd(String[] segments, int sourceIndex) {
+            if (sourceIndex < 0) {
+                return 0;
+            }
+            var isMaven = sourceIndex + 2 < segments.length && segments[sourceIndex + 1].equals("main");
+            return isMaven ? sourceIndex + 3 : sourceIndex + 1;
+        }
+
+        static boolean isSystemTestModule(String module) {
+            return module.endsWith(SYSTEM_TEST_SUFFIX) || module.contains(SYSTEM_TEST_SUFFIX + "/");
+        }
+
+        String componentId() {
+            return this.module.isEmpty() ? this.componentName : this.module + "/" + this.componentName;
+        }
+    }
+
+    enum Kind { BC, RP }
+
+    record Component(String id, String module, Kind kind, SortedSet<String> layers, int files) {
+
+        static Component of(List<SourceFile> members) {
+            var first = members.getFirst();
+            var layers = members.stream().map(SourceFile::layer).collect(Collectors.toCollection(TreeSet::new));
+            return new Component(first.componentId(), first.module(), kind(layers), layers, members.size());
+        }
+
+        static Kind kind(Set<String> layers) {
+            return layers.contains("boundary") ? Kind.BC : Kind.RP;
+        }
+
+        Component merge(Component other) {
+            var layers = new TreeSet<>(this.layers);
+            layers.addAll(other.layers);
+            return new Component(this.id, this.module, kind(layers), layers, this.files + other.files);
+        }
+
+        Component renamed(String id) {
+            return new Component(id, this.module, this.kind, this.layers, this.files);
+        }
+    }
+
+    record Edge(String from, String to, boolean violation) {
+
+        String key() {
+            return this.from + ">" + this.to;
+        }
+
+        Edge merge(Edge other) {
+            return new Edge(this.from, this.to, this.violation || other.violation);
+        }
+    }
+
+    record Reference(boolean relative, String path) {}
+
+    record Target(String id, String layer) {}
+
+    record Snapshot(SortedMap<String, Component> components, SortedMap<String, Edge> edges) {
+
+        static final Snapshot EMPTY = new Snapshot(new TreeMap<>(), new TreeMap<>());
+
+        boolean isEmpty() {
+            return this.components.isEmpty();
+        }
+
+        boolean sameStructure(Snapshot other) {
+            return kinds().equals(other.kinds()) && this.edges.equals(other.edges);
+        }
+
+        Map<String, Kind> kinds() {
+            return this.components.values().stream().collect(Collectors.toMap(Component::id, Component::kind));
+        }
+
+        long count(Kind kind) {
+            return this.components.values().stream().filter(component -> component.kind() == kind).count();
+        }
+
+        Snapshot withoutPrefix(String prefix) {
+            var components = this.components.values().stream()
+                    .map(component -> component.renamed(strip(component.id(), prefix)))
+                    .collect(Collectors.toMap(Component::id, component -> component, Component::merge, TreeMap::new));
+            var edges = this.edges.values().stream()
+                    .map(edge -> new Edge(strip(edge.from(), prefix), strip(edge.to(), prefix), edge.violation()))
+                    .collect(Collectors.toMap(Edge::key, edge -> edge, Edge::merge, TreeMap::new));
+            return new Snapshot(components, edges);
+        }
+
+        static String strip(String id, String prefix) {
+            return id.startsWith(prefix) ? id.substring(prefix.length()) : id;
+        }
+
+        static List<Change> diff(Snapshot before, Snapshot after) {
+            var changes = new ArrayList<Change>();
+            after.components.values().stream()
+                    .filter(component -> !before.components.containsKey(component.id()))
+                    .map(component -> new Change(Change.Type.ADDED, component.id() + " (" + component.kind() + ")"))
+                    .forEach(changes::add);
+            before.components.values().stream()
+                    .filter(component -> !after.components.containsKey(component.id()))
+                    .map(component -> new Change(Change.Type.REMOVED, component.id() + " (" + component.kind() + ")"))
+                    .forEach(changes::add);
+            after.components.values().stream()
+                    .filter(component -> before.components.containsKey(component.id()))
+                    .filter(component -> before.components.get(component.id()).kind() != component.kind())
+                    .map(component -> kindChange(before.components.get(component.id()), component))
+                    .forEach(changes::add);
+            after.edges.values().stream()
+                    .filter(edge -> !before.edges.containsKey(edge.key()))
+                    .map(edge -> new Change(Change.Type.LINKED, describe(edge)))
+                    .forEach(changes::add);
+            before.edges.values().stream()
+                    .filter(edge -> !after.edges.containsKey(edge.key()))
+                    .map(edge -> new Change(Change.Type.UNLINKED, describe(edge)))
+                    .forEach(changes::add);
+            after.edges.values().stream()
+                    .filter(edge -> before.edges.containsKey(edge.key()))
+                    .filter(edge -> before.edges.get(edge.key()).violation() != edge.violation())
+                    .map(edge -> new Change(edge.violation() ? Change.Type.LINKED : Change.Type.UNLINKED, describe(edge) + (edge.violation() ? "" : " no longer into the boundary")))
+                    .forEach(changes::add);
+            return changes;
+        }
+
+        static Change kindChange(Component before, Component after) {
+            var type = after.kind() == Kind.BC ? Change.Type.PROMOTED : Change.Type.DEMOTED;
+            return new Change(type, after.id() + ": " + before.kind() + " → " + after.kind());
+        }
+
+        static String describe(Edge edge) {
+            return edge.from() + " → " + edge.to() + (edge.violation() ? " (into the boundary)" : "");
+        }
+    }
+
+    record Change(Type type, String text) {
+
+        enum Type {
+            ADDED("+"), REMOVED("−"), PROMOTED("↑"), DEMOTED("↓"), LINKED("+"), UNLINKED("−");
+
+            final String symbol;
+
+            Type(String symbol) {
+                this.symbol = symbol;
+            }
+
+            String symbol() {
+                return this.symbol;
+            }
+        }
+    }
+
+    record Frame(Commit commit, Snapshot snapshot, List<Change> changes) {}
+
+    interface Report {
+
+        int SUBJECT_WIDTH = 64;
+
+        static String of(Path repo, int commits, List<Frame> frames) {
+            var header = """
+                    repository: %s
+                    commits: %d on the first-parent line, %d structural changes
+                    """.formatted(repo, commits, frames.size());
+            return header + IntStream.range(0, frames.size())
+                    .mapToObj(i -> frame(i + 1, frames.get(i)))
+                    .collect(Collectors.joining("\n"));
+        }
+
+        static String frame(int number, Frame frame) {
+            var commit = frame.commit();
+            var snapshot = frame.snapshot();
+            var headline = "#%-3d %s  %s  %-" + SUBJECT_WIDTH + "s [%d BC, %d RP, %s]";
+            var lines = new ArrayList<String>();
+            lines.add(headline.formatted(number, commit.date(), commit.shortSha(), subject(commit),
+                    snapshot.count(Kind.BC), snapshot.count(Kind.RP), plural(snapshot.edges().size(), "dependency", "dependencies")));
+            frame.changes().stream()
+                    .map(change -> "     " + change.type().symbol() + " " + change.text())
+                    .forEach(lines::add);
+            return String.join("\n", lines);
+        }
+
+        static String plural(int count, String singular, String pluralForm) {
+            return count + " " + (count == 1 ? singular : pluralForm);
+        }
+
+        static String subject(Commit commit) {
+            var subject = commit.subject();
+            return subject.length() <= SUBJECT_WIDTH ? subject : subject.substring(0, SUBJECT_WIDTH - 1) + "…";
+        }
+    }
+}
+
+void main(String... args) throws Exception {
+    Boundary.run(List.of(args));
+}
