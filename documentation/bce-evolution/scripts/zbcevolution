@@ -1,11 +1,12 @@
 #!/usr/bin/env -S java --source 25
 
 /// Walks a git history, detects the BCE components in every first-parent commit and
-/// writes a self-contained HTML animation of how the business components evolved.
+/// writes a self-contained HTML animation of how the business components evolved,
+/// optionally with the same frames as a Markdown document and as JSON.
 interface Boundary {
 
     String NAME = MethodHandles.lookup().lookupClass().getEnclosingClass().getName();
-    String VERSION = "2026-12-04.1";
+    String VERSION = "2026-12-05.1";
     String DEFAULT_OUTPUT = "bce-evolution.html";
 
     static void run(List<String> args) throws Exception {
@@ -53,6 +54,10 @@ interface Boundary {
             Files.writeString(invocation.json(), json);
             IO.println("wrote " + invocation.json());
         }
+        if (invocation.markdown() != null) {
+            Files.writeString(invocation.markdown(), Control.Markdown.document(title, repo, commits.size(), frames));
+            IO.println("wrote " + invocation.markdown());
+        }
         Files.writeString(invocation.out(), Control.Page.render(title, json));
         IO.println("wrote " + invocation.out());
     }
@@ -61,6 +66,7 @@ interface Boundary {
         var repo = Path.of(".");
         var out = Path.of(DEFAULT_OUTPUT);
         Path json = null;
+        Path markdown = null;
         var max = 0;
         var tagsOnly = false;
         var help = false;
@@ -74,11 +80,12 @@ interface Boundary {
                 case "-repo" -> repo = Path.of(value(args, ++i, arg));
                 case "-out" -> out = Path.of(value(args, ++i, arg));
                 case "-json" -> json = Path.of(value(args, ++i, arg));
+                case "-md" -> markdown = Path.of(value(args, ++i, arg));
                 case "-max" -> max = Integer.parseInt(value(args, ++i, arg));
                 default -> repo = positional(arg);
             }
         }
-        return new Entity.Invocation(repo, out, json, max, tagsOnly, help, version);
+        return new Entity.Invocation(repo, out, json, markdown, max, tagsOnly, help, version);
     }
 
     static String value(List<String> args, int index, String option) {
@@ -101,6 +108,7 @@ interface Boundary {
                   repository      git working tree to analyze (default: current directory)
                   -out <file>     HTML animation to write (default: %s)
                   -json <file>    also write the frames as JSON
+                  -md <file>      also write the frames as a Markdown document
                   -max <n>        keep at most n frames, evenly sampled (default: every structural change)
                   -tags           sample only tagged commits and HEAD
                   -help           show this help
@@ -396,6 +404,80 @@ interface Control {
                 case '<' -> "\\u003c";
                 default -> c < ' ' ? "\\u%04x".formatted(c) : Character.toString(c);
             };
+        }
+    }
+
+    /// The frames as a Markdown document: an index table, then one section per frame with
+    /// the changes and the component graph after the commit in `/outline` line shape.
+    interface Markdown {
+
+        static String document(String title, Path repo, int commits, List<Entity.Frame> frames) {
+            var text = new StringBuilder();
+            text.append("# ").append(title).append(" — BCE Evolution\n\n");
+            text.append("""
+                    Generated %s from `%s`: %d commits on the first-parent line, %d structural changes.
+                    A frame is the component graph after one commit; its changes are relative to the previous frame.
+                    The last frame is the structure at HEAD.
+
+                    """.formatted(LocalDate.now(), repo, commits, frames.size()));
+            text.append(index(frames));
+            IntStream.range(0, frames.size())
+                    .mapToObj(i -> frame(i + 1, frames.get(i)))
+                    .forEach(text::append);
+            return text.toString();
+        }
+
+        static String index(List<Entity.Frame> frames) {
+            var table = new StringBuilder("| # | Date | Commit | Subject | BCs | RPs | Dependencies |\n|---|---|---|---|---|---|---|\n");
+            IntStream.range(0, frames.size()).forEach(i -> {
+                var frame = frames.get(i);
+                var snapshot = frame.snapshot();
+                table.append("| %d | %s | `%s` | %s | %d | %d | %d |\n".formatted(
+                        i + 1, frame.commit().date(), frame.commit().shortSha(), cell(frame.commit().subject()),
+                        snapshot.count(Entity.Kind.BC), snapshot.count(Entity.Kind.RP), snapshot.edges().size()));
+            });
+            return table.append('\n').toString();
+        }
+
+        static String frame(int number, Entity.Frame frame) {
+            var commit = frame.commit();
+            var snapshot = frame.snapshot();
+            var section = new StringBuilder();
+            section.append("## Frame %d — %s — %s\n\n".formatted(number, commit.date(), commit.subject()));
+            section.append("`%s` by %s%s · %s, %s, %s\n\n".formatted(
+                    commit.shortSha(), commit.author(), tags(commit),
+                    Entity.Report.plural((int) snapshot.count(Entity.Kind.BC), "BC", "BCs"),
+                    Entity.Report.plural((int) snapshot.count(Entity.Kind.RP), "RP", "RPs"),
+                    Entity.Report.plural(snapshot.edges().size(), "dependency", "dependencies")));
+            section.append("Changes:\n\n");
+            if (frame.changes().isEmpty()) {
+                section.append("- none\n");
+            }
+            frame.changes().forEach(change -> section.append("- %s %s\n".formatted(change.type().symbol(), change.text())));
+            section.append("\nComponents:\n\n");
+            snapshot.components().values().forEach(component -> section.append(component(component, snapshot)));
+            return section.append('\n').toString();
+        }
+
+        static String tags(Entity.Commit commit) {
+            var tags = commit.tags();
+            return tags.isEmpty() ? "" : " · " + (tags.size() == 1 ? "tag " : "tags ") + String.join(", ", tags);
+        }
+
+        static String component(Entity.Component component, Entity.Snapshot snapshot) {
+            var kind = component.kind() == Entity.Kind.RP ? " (RP)" : "";
+            var dependencies = snapshot.edges().values().stream()
+                    .filter(edge -> edge.from().equals(component.id()))
+                    .map(edge -> edge.to() + (edge.violation() ? " (into the boundary)" : ""))
+                    .collect(Collectors.joining(", "));
+            return "- %s%s — %s; %s%s\n".formatted(
+                    component.id(), kind, String.join(", ", component.layers()),
+                    Entity.Report.plural(component.files(), "file", "files"),
+                    dependencies.isEmpty() ? "" : " → " + dependencies);
+        }
+
+        static String cell(String subject) {
+            return subject.replace("|", "\\|");
         }
     }
 
@@ -746,7 +828,7 @@ interface Control {
 
 interface Entity {
 
-    record Invocation(Path repo, Path out, Path json, int max, boolean tagsOnly, boolean help, boolean version) {}
+    record Invocation(Path repo, Path out, Path json, Path markdown, int max, boolean tagsOnly, boolean help, boolean version) {}
 
     record Commit(String sha, String date, String author, String decoration, String subject) {
 
@@ -757,6 +839,14 @@ interface Entity {
 
         boolean tagged() {
             return this.decoration.contains("tag: ");
+        }
+
+        List<String> tags() {
+            return Stream.of(this.decoration.split(", "))
+                    .map(String::strip)
+                    .filter(part -> part.startsWith("tag: "))
+                    .map(part -> part.substring("tag: ".length()))
+                    .toList();
         }
 
         String shortSha() {

@@ -1,12 +1,12 @@
 ---
 name: bce-evolution
-description: Animate how the business components (BCs) and realization packages (RPs) of a BCE-structured project evolved over its git history — one frame per commit that adds, removes, promotes, or demotes a component or changes a cross-component dependency, rendered as a self-contained HTML timeline with play, slider, and per-commit change list, plus a text summary for the terminal. Bundled scanner `scripts/zbcevolution` (single-file Java 25, needs git). Use when asked how the architecture, the BCs, or the dependencies between them changed over time, for an architecture timeline, an animated or time-lapse BC diagram, a history or retrospective of a project's structure, or when a BC was introduced or removed. Triggers on "BC evolution", "architecture evolution", "how did the BCs evolve", "BC history", "component timeline", "animate the architecture", "architecture over time", "time-lapse of the BCs", "when was this BC added". Not for a diagram of the current state — use `bce-diagrams`.
+description: Animate how the business components (BCs) and realization packages (RPs) of a BCE-structured project evolved over its git history — one frame per commit that adds, removes, promotes, or demotes a component or changes a cross-component dependency, rendered as a self-contained HTML timeline with play, slider, and per-commit change list, or written as a Markdown document with the same frames for a README, an ADR, or an agent to read, plus a text summary for the terminal. Bundled scanner `scripts/zbcevolution` (single-file Java 25, needs git). Use when asked how the architecture, the BCs, or the dependencies between them changed over time, for an architecture timeline, an animated or time-lapse BC diagram, a history or retrospective of a project's structure, or when a BC was introduced or removed. Triggers on "BC evolution", "architecture evolution", "how did the BCs evolve", "BC history", "component timeline", "animate the architecture", "architecture over time", "time-lapse of the BCs", "when was this BC added", "describe the architecture changes", "architecture changelog", "written history of the BCs". Not for a diagram of the current state — use `bce-diagrams`.
 argument-hint: "[repository path] [options]"
 ---
 
 # BCE Evolution
 
-Show how the components of a [BCE](https://bce.design) application came to be: which commits introduced, removed, promoted, or demoted a BC or RP, and when cross-component dependencies appeared. The bundled scanner walks the git history, the page it writes animates the result, and this skill narrates it.
+Show how the components of a [BCE](https://bce.design) application came to be: which commits introduced, removed, promoted, or demoted a BC or RP, and when cross-component dependencies appeared. The bundled scanner walks the git history and writes the result as an animated page, as a Markdown document, or as both; this skill narrates it.
 
 ## BCE Terminology
 
@@ -17,9 +17,9 @@ Show how the components of a [BCE](https://bce.design) application came to be: w
 ## Workflow
 
 1. **Locate the repository** — the project root the user names, or the current working tree. The scanner reads git objects only; it never checks anything out and works on a dirty tree.
-2. **Run the scanner** — `java <this skill's directory>/scripts/zbcevolution <repository> -out <file>`. Write the page next to the project's other documentation or into a scratch location when the user only wants to look; never into `src/`. Add `-json <file>` when the frames are needed as data, e.g. for a custom rendering.
+2. **Run the scanner** — `<this skill's directory>/scripts/zbcevolution <repository> -out <file>` (the script is executable; `java --source 25 <script> …` is the same). Write the page next to the project's other documentation or into a scratch location when the user only wants to look; never into `src/`. Add `-md <file>` when the history is wanted as text — the Markdown document carries every frame with its changes and its component graph, so it can be committed next to the README, quoted in an ADR, or read by an agent without a browser. Add `-json <file>` when the frames are needed as data, e.g. for a custom rendering.
 3. **Read the report** — stdout lists every frame with its date, commit, subject, component counts, and the changes it introduced. This is the agent's source for the narration; it needs no second scan.
-4. **Deliver** — open the page for the user (or publish it as an artifact where the host supports that) and narrate the milestones in a few sentences: the first components, each addition and removal, promotions and demotions, the commits where dependencies arrived, and the shape at HEAD. Point out an RP that gained a boundary, a dependency drawn into another component's boundary (a violation of `/bce`), and dependency growth concentrated in one component — these are the findings worth the user's attention.
+4. **Deliver** — open the page for the user (or publish it as an artifact where the host supports that), or hand over the Markdown document when text was asked for, and narrate the milestones in a few sentences: the first components, each addition and removal, promotions and demotions, the commits where dependencies arrived, and the shape at HEAD. Point out an RP that gained a boundary, a dependency drawn into another component's boundary (a violation of `/bce`), and dependency growth concentrated in one component — these are the findings worth the user's attention.
 
 ### Options
 
@@ -27,6 +27,7 @@ Show how the components of a [BCE](https://bce.design) application came to be: w
 |---|---|
 | `<repository>` | git working tree to analyze; default is the current directory |
 | `-out <file>` | HTML animation to write; default `bce-evolution.html` in the current directory |
+| `-md <file>` | also write the frames as a Markdown document — the text equivalent of the page, see below |
 | `-json <file>` | also write the frames as JSON (title, commit count, frames with components, edges, changes) |
 | `-max <n>` | keep at most `n` frames, evenly sampled, first and last always kept; the changes are recomputed between the kept frames |
 | `-tags` | sample only tagged commits and HEAD — the release-to-release view |
@@ -49,6 +50,14 @@ Requires JDK 25+ and `git` on the PATH. A run over a few hundred commits takes s
 - Layout is computed once over every component that ever existed, so nodes keep their place across frames; a node that is dragged stays where it is dropped. Callers sit above the components they depend on.
 - Play, slider, arrow keys, Home/End, space; the frame number is in the URL hash, so a link can point to one frame.
 
+### Reading the Document
+
+- Header: repository, commit count, number of frames, then an index table with one row per frame — date, short commit, subject, and the BC, RP, and dependency counts after the commit. The table is the slider: scan it for the commit where a count jumps.
+- One `## Frame n — date — subject` section per frame: the commit line (short sha, author, tags), the change list with the same symbols as the terminal report (`+` added, `−` removed, `↑` promoted, `↓` demoted, dependencies as `from → to`), and the component graph after the commit.
+- Components are written in `/outline` line shape, one line per component: `- orders — boundary, control, entity; 12 files → pricing, billing (into the boundary)`. An RP is marked `(RP)`; the layers and file count stand where the outline would put the responsibility, which the scan cannot know. Dependencies follow `→` on the line of the component that depends; `(into the boundary)` marks the `/bce` violation the page draws dotted.
+- A removed component appears in the change list of the frame that removed it and is absent from that frame's component list — the same as the page after the fade.
+- The last section is the structure at HEAD, even when HEAD itself changed no structure.
+
 ## Limits
 
 - The scan is structural, not semantic: a renamed component shows as a removal plus an addition, and a component whose directory does not follow the BCE layout is invisible. Say so when the narration would otherwise mislead.
@@ -61,3 +70,4 @@ Requires JDK 25+ and `git` on the PATH. A run over a few hundred commits takes s
 - `/bce-diagrams` draws the current state in Mermaid or draw.io — for a README, deliver that for "now" and this skill's page for "how we got here". Both use the same shapes and colours.
 - `/java-cli-script` shaped the scanner: a single-file Java 25 script in BCE layer grouping, zero dependencies, editable in place.
 - `/web-conventions` shaped the page: semantic HTML, design tokens on `:root` with a dark scheme, reduced-motion respected, no external resources.
+- `/outline` owns the line shape the Markdown document uses for each frame's components; the responsibility slot carries the layers and file count because the scan has no responsibilities to state.
