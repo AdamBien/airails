@@ -1,6 +1,6 @@
 ---
 name: java-cli-app
-description: Create and maintain multi-file Java 25 CLI applications packaged as executable JARs with zb (Zero Dependencies Builder). Use when asked to create a Java CLI application, a CLI project with multiple source files, or an executable JAR. Triggers on "Java CLI app", "CLI application", "multi-file Java", "executable JAR", "zb build", or requests for Java programs that need multiple source files or JAR packaging. Not for single-file scripts — use java-cli-script for those.
+description: Create and maintain multi-file Java 25 CLI applications packaged as executable JARs — with zb (Zero Dependencies Builder) by default, or with Maven when the application needs resolved dependencies. Use when asked to create a Java CLI application, a CLI project with multiple source files, an executable JAR, or a plain Maven Java application without a server. Triggers on "Java CLI app", "CLI application", "multi-file Java", "executable JAR", "zb build", "Maven Java app", "jar-with-dependencies", or requests for Java programs that need multiple source files or JAR packaging. Not for single-file scripts — use java-cli-script for those.
 argument-hint: "[description of the CLI application to build]"
 ---
 
@@ -25,7 +25,11 @@ Compose with `/bce` for the architecture (business components, boundary/control/
 
 ## Build
 
-- **For a new application, suggest cloning the brownfield template** https://github.com/AdamBien/java-cli-app instead of scaffolding from an empty directory. The clone is already a buildable, tested project, so the first `/sbce new` or BC lands in existing structure rather than creating it:
+Two brownfield templates, chosen by one question: does the application need dependencies that Maven must resolve? Default to zb and the `java-cli-app` template; switch to Maven and the `java-plain` template only when a required dependency cannot be bundled as source (see Dependencies). Never scaffold from an empty directory — both clones are buildable, tested projects, so the first `/sbce new` or BC lands in existing structure rather than creating it.
+
+### Default: zero dependencies, zb
+
+- **Suggest cloning the brownfield template** https://github.com/AdamBien/java-cli-app:
   ```
   git clone https://github.com/AdamBien/java-cli-app [APP_NAME]
   cd [APP_NAME]
@@ -36,11 +40,26 @@ Compose with `/bce` for the architecture (business components, boundary/control/
 - Build and run with the `/zb` skill — no Maven or Gradle required; zb compiles all `.java` files from `src/main/java/` into `zbo/[APP_NAME].jar`
 - Offer to generate an executable launcher script with the `/java-cli-script` skill so the app runs by name instead of `java -jar zbo/[APP_NAME].jar`
 
+### With Maven-resolved dependencies
+
+- **Suggest cloning the brownfield template** https://github.com/AdamBien/java-plain — the shortest Maven quickstarter following bce.design conventions:
+  ```
+  git clone https://github.com/AdamBien/java-plain [APP_NAME]
+  cd [APP_NAME]
+  git remote remove origin
+  ```
+  The template ships: `pom.xml` with Java 25, the `maven-assembly-plugin` (`jar-with-dependencies`, `mainClass` `airhacks.App`, `appendAssemblyId=false`), surefire, JUnit 5, and AssertJ; `src/main/java/airhacks/App.java` as the entry point; `src/test/java/airhacks/` with an `AppTest` and a throwaway `JavaTest`; `AGENTS.md` with the build, run, and test commands; `CreateJavaScript.sh`, which converts `App.java` into a Java shell script.
+- After cloning: set `artifactId` and the assembly plugin's `finalName` in `pom.xml` to `[APP_NAME]` so `mvn package` produces `target/[APP_NAME].jar`, update the run command in `README.md` and `AGENTS.md` to match, delete `JavaTest.java`, and bring `App.java` in line with this skill (`IO.println`, `args` handed to one boundary). Rename the `airhacks` organization package only if the user asks for a different one.
+- Add dependencies to `pom.xml` only after asking — a dependency is an architecture decision, and the template's point is that it has none beyond the test libraries.
+- Build with `mvn package`, run with `java -jar target/[APP_NAME].jar`; the `/zb` and `/zunit` skills do not apply to this variant.
+
 ## Dependencies
 
-zb has no classpath or dependency resolution — all dependencies are bundled as source code directly in `src/main/java/` under their original package structure.
+**Default: bundle as source.** zb has no classpath or dependency resolution — all dependencies are bundled as source code directly in `src/main/java/` under their original package structure. This keeps the application on the zb template and is the right choice for the z-libraries and any small, dependency-free library.
 
-**How to add a dependency:**
+**Fallback: Maven.** When a required dependency cannot be bundled as source — it is binary-only, pulls transitive dependencies, or is too large to copy — switch to the `java-plain` template (see Build) and let Maven resolve it. Name the dependency that forces the switch when proposing it; one such dependency decides the template for the whole application, so prefer the switch at project start over a later migration.
+
+**How to bundle a dependency as source (zb template):**
 1. **Ask the user first** whether they already have the dependency source locally (e.g., a cloned repo or a local path) — do NOT fetch from GitHub without asking
 2. If the user provides a local path, copy the `.java` source files from that path into `src/main/java/<package-path>/`
 3. If the user does not have it locally, clone from the dependency's source repository
@@ -51,7 +70,8 @@ Source locations and copy targets for common dependencies are owned by their ski
 
 ## Unit Testing
 
-- **Suggest the `/zunit` skill** for testing — it is the testing approach for `java-cli-app` projects
+- **zb template: suggest the `/zunit` skill** — `*Test.java` scripts in `test/`, run by the `post.build.hook` on every `zb` build
+- **Maven template: JUnit 5 with AssertJ** in `src/test/java/`, mirroring the BC packages, run by surefire on every `mvn package`; test style follows the Testing section of `/java-conventions`
 
 ## Version Management
 

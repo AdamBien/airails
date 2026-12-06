@@ -1,6 +1,6 @@
 # zunit
 
-Zero-dependency test runner for [java-cli-app](../java-cli-app) projects. Discovers `*Test.java` files and runs each directly via `java --source 25` — no compilation step, no JUnit, no framework.
+Zero-dependency test runner for zb-based [java-cli-app](../../bce/java-cli-app) projects. Discovers `*Test.java` files and runs each directly via `java --source 25` — no compilation step, no JUnit, no framework.
 
 ## How It Works
 
