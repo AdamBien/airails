@@ -8,6 +8,7 @@ An [AIrails.dev](https://airails.dev) skill defining the generic, composable [Bo
 - Business component (BC) and realization package (RP) concepts and composition — a BC is specification plus realization, an RP realization alone
 - Package / directory structure
 - Cross-component relationships and refactoring signals
+- Responsibility assignment grounded in Craig Larman's GRASP: Information Expert places an operation, High Cohesion and Low Coupling judge a cut, the GRASP Controller is pinned to the boundary; Indirection, Protected Variations, and Pure Fabrication do not override the naming and no-adapter rules
 - Naming conventions for BCs and classes, including the list of forbidden generic BC names (`util`, `common`, `core`, …)
 
 Technology-neutral. No language, framework, build, testing, persistence, or protocol rules — those come from composed skills.
