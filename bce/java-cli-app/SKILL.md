@@ -25,8 +25,14 @@ Compose with `/bce` for the architecture (business components, boundary/control/
 
 ## Build
 
-- For new projects, clone https://github.com/AdamBien/java-cli-app as the project skeleton — it includes the zb build setup and directory structure.
-- The skeleton's `.zb` ships with `jar.file.name=app.jar`; set it to `jar.file.name=[APP_NAME].jar` so the JAR carries the application's name. zunit reads `jar.dir` and `jar.file.name` from `.zb`, so the renamed JAR stays on its classpath.
+- **For a new application, suggest cloning the brownfield template** https://github.com/AdamBien/java-cli-app instead of scaffolding from an empty directory. The clone is already a buildable, tested project, so the first `/sbce new` or BC lands in existing structure rather than creating it:
+  ```
+  git clone https://github.com/AdamBien/java-cli-app [APP_NAME]
+  cd [APP_NAME]
+  git remote remove origin
+  ```
+  The template ships: `.zb` with `post.build.hook=zunit`, so every `zb` run compiles, packages, and tests; `src/main/java/airhacks/App.java` as the entry point; `test/` for `*Test.java` zunit scripts; `AGENTS.md` naming the skills that own the rules (`/java-cli-app`, `/sbce`, zb, zunit); `README.md` whose `## About` section — purpose, aspiration, intended capabilities — is the inception seed a bare `/sbce new` bootstraps from.
+- After cloning: set `jar.file.name=[APP_NAME].jar` in `.zb` (the template ships `jar.file.name=app.jar`), update the run command in `README.md` to match, and fill in the `## About` placeholders. zunit reads `jar.dir` and `jar.file.name` from `.zb`, so the renamed JAR stays on its classpath. Rename the `airhacks` organization package only if the user asks for a different one.
 - Build and run with the `/zb` skill — no Maven or Gradle required; zb compiles all `.java` files from `src/main/java/` into `zbo/[APP_NAME].jar`
 - Offer to generate an executable launcher script with the `/java-cli-script` skill so the app runs by name instead of `java -jar zbo/[APP_NAME].jar`
 

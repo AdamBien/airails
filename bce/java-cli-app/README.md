@@ -6,7 +6,7 @@ An [AIrails.dev](https://airails.dev) skill for creating and maintaining multi-f
 
 - Multi-file CLI app structure composing with the [`/bce`](https://bce.design) skill — feature business components (BCs) as direct children of the project package, with `boundary`, `control`, `entity` only inside a BC
 - Build and packaging via [`zb`](https://github.com/AdamBien/zb) (Zero Dependencies Builder) — no Maven or Gradle
-- Project skeleton from https://github.com/AdamBien/java-cli-app
+- New applications start by cloning the brownfield template https://github.com/AdamBien/java-cli-app — a buildable, tested project with `.zb`, `App.java`, `AGENTS.md`, and a `README.md` whose `## About` section seeds a bare `/sbce new`
 - Source-bundled dependencies (no classpath resolution) — common libraries like `org.json`, `zcfg`, `zcl`
 - Unit testing via the `zunit` skill
 - Version management using `YYYY-MM-DD.N` convention
@@ -24,10 +24,11 @@ This skill is activated automatically when creating, writing, or reviewing code 
 
 ## Test
 
-Clone the project skeleton:
+Clone the brownfield template:
 
 ```
-git clone https://github.com/AdamBien/java-cli-app
+git clone https://github.com/AdamBien/java-cli-app coffeeshop
+cd coffeeshop
 ```
 
 Then use the following prompt to test BC creation:
