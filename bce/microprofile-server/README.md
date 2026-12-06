@@ -9,6 +9,7 @@ An [AIrails.dev](https://airails.dev) skill defining architecture and coding rul
 - JSON-P preferred over JSON-B; `toJSON` / `fromJSON` on record entities
 - Testing conventions: unit, integration (`*IT`), and system tests in a dedicated `-st` module using microprofile-rest-client
 - Maven project structure
+- New applications start by cloning the brownfield template https://github.com/AdamBien/quarkus-microprofile — a buildable `service` module with `greetings` and `health` BCs, a `service-st` system-test module, and `AGENTS.md` with the build commands
 - Platform: Java 25, Jakarta EE 10+ (`jakarta.*` namespace), MicroProfile 6+; exact versions from the project's BOM
 - Minimal dependencies (Java SE → MicroProfile → Jakarta EE)
 - OTEL / OpenTelemetry for metrics and observability
@@ -25,10 +26,11 @@ This skill is activated automatically when creating, writing, or reviewing code 
 
 ## Test
 
-Clone the sample project:
+Clone the brownfield template:
 
 ```
-git clone https://github.com/adambien/quarkus-microprofile
+git clone https://github.com/AdamBien/quarkus-microprofile coffeeshop
+cd coffeeshop
 ```
 
 Then use the following prompt to test BC creation:

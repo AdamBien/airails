@@ -78,6 +78,17 @@ description: Architecture and coding rules for long-running Java MicroProfile / 
 - always map JSON-P in the boundary to entities — control and entity never see the wire format
 - create record entities from JSON-P JsonObject in static method: fromJSON(JsonObject json)
 
+## Project Setup
+- **for a new application, suggest cloning the brownfield template** https://github.com/AdamBien/quarkus-microprofile instead of generating a project from an archetype or an empty directory — the clone is already a buildable, BCE-structured, system-tested project, so the first `/sbce new` or BC lands in existing structure rather than creating it:
+  ```
+  git clone https://github.com/AdamBien/quarkus-microprofile [APP_NAME]
+  cd [APP_NAME]
+  git remote remove origin
+  ```
+- the template ships: `service/`, the Quarkus module with the `airhacks.qmp` project package holding a `greetings` BC (JAX-RS resource in `boundary`, `Greeter` in `control`) and a `health` BC (liveness and readiness checks), each with a `package-info.java` package doc; `service-st/`, the system-test module with microprofile-rest-client boundaries and `*IT` tests mirroring the BCs; `AGENTS.md` with the build, dev-mode, and system-test commands; `README.md` with the `/sbce` quickstart; Maven wrappers and Dockerfiles per module
+- after cloning, propose renaming the `qmp` project package and the Maven coordinates to the application's name — in `service` and `service-st` alike, since the ST module mirrors the BC packages — and ask before touching either `pom.xml` (see Project Management); keep the `airhacks` organization package unless the user asks for another
+- keep the `health` BC: it is the probe the runtime and the ST module already rely on; treat `greetings` as the worked example to replace with the first real BC, not as a feature to extend
+
 ## Project Management
 - always ask before changing pom.xml — a dependency is an architecture decision (see Dependencies)
 - on opening existing projects, load AGENTS.md (if present) before making changes
