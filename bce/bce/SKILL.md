@@ -23,13 +23,16 @@ description: Generic, composable architecture rules for the Boundary-Control-Ent
 - every component is named after a domain concept: a BC after the one it exposes, an RP after the shared concern under the name the BCs use for it; the naming rules below bind both
 - who calls decides the kind: an actor outside the system — a person, an external system, a schedule — makes it a BC with a boundary; only other components make it an RP. A BC may have no control when its realization lives in RPs; an RP may be an entity alone (`currency` holding `Money`) — unlike a layered stack, where every feature gets every layer and a missing one is filled with a pass-through
 - the kind is a property, not an identity: an RP that gains an outside caller gains a boundary and is a BC; a BC whose last outside caller goes away drops the boundary and is an RP; path and name stay
-- components may depend on each other in both directions, including entity-to-entity references (unlike a strictly acyclic module graph, or DDD aggregates that reference each other by id only); aim for maximal cohesion and minimal coupling — excessive cross-component references or shared configuration are a signal to split, merge, or rebalance
+- components may depend on each other in both directions, including entity-to-entity references (unlike a strictly acyclic module graph, or DDD aggregates that reference each other by id only); aim for maximal cohesion and minimal coupling — GRASP High Cohesion and Low Coupling (Craig Larman, Applying UML and Patterns) — excessive cross-component references or shared configuration are a signal to split, merge, or rebalance
+- place an operation by GRASP Information Expert: it belongs to the component, and within it the layer, that holds the data it needs — behavior on one entity's state in that entity, orchestration across entities or components in control, protocol adaptation in the boundary; never in a layer that has to fetch everything first
+- the other GRASP patterns do not override the rules here: Indirection and Protected Variations do not license interfaces, ports, or adapter packages (see Naming and Control Layer); Pure Fabrication is admitted only as an RP, and the RP is still named after the domain concern, never after the fabrication
 - create new components with minimal logic and essential fields only
 
 ## Boundary Layer
 
 - boundary classes are coarse-grained facades that adapt external protocols, transports, or UI events to internal operations
 - they are the only entry points from outside the system; UI, protocols, transports, and system tests never reach control or entity directly
+- the GRASP Controller — the first object beyond the UI that receives a system operation — is the boundary, not the control layer; Larman derived it from Jacobson's control object, so the names collide while the roles do not
 - cross-cutting concerns that wrap an operation (transactions, authorization checks, request/response mapping) live here, never in control or entity — unlike a service layer, which declares them on the services
 
 ## Control Layer
