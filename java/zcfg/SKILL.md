@@ -19,7 +19,7 @@ zcfg is integrated by copying the source file directly into the target project â
 
 **Source location:** https://github.com/AdamBien/zcfg/blob/main/src/main/java/airhacks/zcfg/ZCfg.java
 
-**For zb projects:** Download the file preserving its package structure:
+**For zb and Maven projects:** Download the file preserving its package structure:
 ```
 curl -sf https://raw.githubusercontent.com/AdamBien/zcfg/main/src/main/java/airhacks/zcfg/ZCfg.java -o src/main/java/airhacks/zcfg/ZCfg.java --create-dirs
 ```
