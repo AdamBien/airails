@@ -20,7 +20,19 @@ A generic, domain-neutral blueprint — the BCE layout, build files, and one wor
 
 ## Scaffolding a new project
 
-A clone of [AdamBien/aws-cdk-plain](https://github.com/AdamBien/aws-cdk-plain) is a valid starting point; otherwise generate the files directly. Either way, work in this order — it mirrors the dependency direction of synthesis:
+**For a new application, suggest cloning the brownfield template** [AdamBien/aws-cdk-plain](https://github.com/AdamBien/aws-cdk-plain) instead of generating the files from scratch or running `cdk init` — the clone is already a compilable, synthesis-tested Maven project, so the first business component lands in existing structure rather than creating it:
+
+```
+git clone https://github.com/AdamBien/aws-cdk-plain [APP_NAME]
+cd [APP_NAME]
+git remote remove origin
+```
+
+The template ships: `pom.xml` with `aws-cdk-lib`, `constructs`, JUnit, AssertJ, and the `exec-maven-plugin` pointed at `airhacks.CDKApp`; `cdk.json` with `"app": "mvn -e -q compile exec:java"`; `CDKApp` as the entry point with the `appName` constant, app-level tags, and `app.synth()`; a `Configuration` record that resolves the region from a properties file through `ZCfg`; `ConventionalDefaults` for the `<app>-<stack>-stack` naming; a `PlaceHolderStack` with a synthesis test asserting on `Resources`; `buildAndDeploy.sh` and `destroy.sh`.
+
+After cloning: set `appName` in `CDKApp` and the `artifactId` in `pom.xml` to the application's name, and replace the `placeholder` package name as the template's README asks. Treat `PlaceHolderStack` as the seed to replace with the first real business component's boundary stack, never as a stack to extend; its test moves with it. The template is a seed, not the worked example: add the `Stacks` interface and move stacks into BC `boundary` packages as the sections below require — when the template and this skill or the blueprint disagree, the blueprint governs.
+
+Generate the files directly only when the user declines the clone. Either way, work in this order — it mirrors the dependency direction of synthesis:
 
 1. **`pom.xml` + `cdk.json`** — Maven with `aws-cdk-lib` and `constructs`, Java 25 source/target, the `exec-maven-plugin` pointing `mainClass` at the app class. `cdk.json` sets `"app": "mvn -e -q compile exec:java"`. Templates in `references/project-blueprint.md`. Ask before adding any dependency beyond these.
 2. **Application entry point** — the `CDKApp` class at the root. It reads CDK context, loads configuration, applies app-level tags, instantiates stacks in dependency order, and calls `app.synth()`. Its `appName` constant is the deployment name used to derive stack names.
@@ -145,4 +157,4 @@ The README's map is the **deployables**, not the business components: every stac
 
 - `references/naming-conventions.md` — full CloudFormation, CDK, and Java naming tables (casing for logical IDs, stack names, construct IDs, tags, physical names). Read when unsure how to name any element.
 - `references/project-blueprint.md` — a domain-neutral CDK app walked through file by file: `pom.xml`, `cdk.json`, app entry point, `Stacks`, `Configuration` records, a boundary stack, `control` factories, an `entity`, and the two test styles. Read when scaffolding or when you need a concrete template; copy the shapes, not the example domain.
-- [AdamBien/aws-cdk-plain](https://github.com/AdamBien/aws-cdk-plain) — a compilable starter template (`CDKApp`, `Configuration`, a placeholder stack) for clone-and-go project starts. It is a seed, not the worked example; when it and this skill or the blueprint disagree, the blueprint governs.
+- [AdamBien/aws-cdk-plain](https://github.com/AdamBien/aws-cdk-plain) — the brownfield template to clone for new applications (`CDKApp`, `Configuration`, `ConventionalDefaults`, a placeholder stack with its synthesis test, deploy and destroy scripts); see Scaffolding a new project. It is a seed, not the worked example; when it and this skill or the blueprint disagree, the blueprint governs.
