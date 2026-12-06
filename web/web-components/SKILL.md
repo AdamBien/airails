@@ -32,6 +32,31 @@ The naming rules below are stricter than the single-module quickstarter (which r
 tags like `b-add` and names control modules `*Control.js`) — multi-module applications need
 module-prefixed tag names, and `bce` bans the `Control` suffix.
 
+## Project Setup
+
+- **For a new application, suggest cloning the brownfield template** https://github.com/AdamBien/bce.design
+  instead of assembling `BElement.js`, `store.js`, `router.js` and `index.html` by hand — the clone is
+  already a runnable, Playwright-tested application, so the first `/sbce new` or BC lands in existing
+  structure rather than creating it:
+  ```
+  git clone https://github.com/AdamBien/bce.design [APP_NAME]
+  cd [APP_NAME]
+  git remote remove origin
+  ```
+- The template ships: `app/src/` with `BElement.js`, `reduction.js` as the active store, `store.js`,
+  `router.js` (Navigation API + URLPattern), `app.js` with the route table, `index.html` with the import
+  map, `tokens.css` and `style.css`, lit-html vendored in `libs/`; a `bookmarks` sample BC with
+  `boundary`, `control`, `entity` and a `package-info.md` per layer; a `localstorage` RP; `tests/` and
+  `codecoverage/` Playwright suites; `DESIGN.md` and `tokens.json` for `/web-conventions`; `AGENTS.md`
+  pointing at this skill and listing the serve, test, and update commands.
+- After cloning: set the `<title>` and `<h1>` in `index.html`, and treat `bookmarks` as the worked example
+  to remove or replace with the first real BC, never as a feature to extend. Removing it touches four
+  coupling points, as the template's `AGENTS.md` lists: imports and route registrations in `app/src/app.js`,
+  the reducer registration in `app/src/store.js`, the title in `app/src/index.html`, and the specs in
+  `tests/` and `codecoverage/`.
+- New BCs follow the naming rules of this skill (module-prefixed tags, no `Control` suffix), not the
+  sample's — the sample is a single-module quickstarter and is not retrofitted.
+
 ## Allowed Dependencies
 
 Only one runtime dependency is permitted. Do not add others without explicit approval:
