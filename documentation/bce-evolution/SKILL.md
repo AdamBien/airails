@@ -21,6 +21,8 @@ Show how the components of a [BCE](https://bce.design) application came to be: w
 3. **Read the report** — stdout lists every frame with its date, commit, subject, component counts, and the changes it introduced. This is the agent's source for the narration; it needs no second scan.
 4. **Deliver** — open the page for the user (or publish it as an artifact where the host supports that), or hand over the Markdown document when text was asked for, and narrate the milestones in a few sentences: the first components, each addition and removal, promotions and demotions, the commits where dependencies arrived, and the shape at HEAD. Point out an RP that gained a boundary, a dependency drawn into another component's boundary (a violation of `/bce`), and dependency growth concentrated in one component — these are the findings worth the user's attention.
 
+5. **Narrate for the ear on request** — when the user wants a spoken version, a podcast script, or input for an episode, follow `references/narration.md`: chapters instead of frames, spoken forms instead of symbols, and the intent read from the package docs as they were in each frame's commit where the project uses `/sbce`. Write it as a Markdown file; no scanner option is needed.
+
 ### Options
 
 | Option | Effect |
@@ -66,6 +68,9 @@ Requires JDK 25+ and `git` on the PATH. A run over a few hundred commits takes s
 
 ## Composition
 
+- `references/narration.md` — the spoken version: sources, chaptering, spoken forms, and how to state intent without overclaiming. Read when the user asks for a podcast script, a spoken retrospective, or episode input.
+- `/sbce` keeps the intent the narration draws on: responsibility lines, `## Decisions`, the system doc's mission and `## Components`.
+- `/bce-episode` and `/io-episode` take the narration as input for a transcript draft; this skill never writes episode files.
 - `/bce` defines BC, RP, and the layers; the detection rules above are its directory layout applied to history.
 - `/bce-diagrams` draws the current state in Mermaid or draw.io — for a README, deliver that for "now" and this skill's page for "how we got here". Both use the same shapes and colours.
 - `/java-cli-script` shaped the scanner: a single-file Java 25 script in BCE layer grouping, zero dependencies, editable in place.

@@ -11,6 +11,8 @@ An [AIrails.dev](https://airails.dev) skill animating how the business component
 - `-md` writes the frames as a Markdown document — index table, one section per frame with its changes and the component graph after the commit in [outline](../outline) line shape — the text equivalent of the page for a README, an ADR, or an agent without a browser
 - A text report on stdout lists every frame and its changes — the agent's source for the narration, and useful on its own in a terminal
 
+- On request the agent also writes a spoken version — chapters instead of frames, plain prose instead of symbols, intent read from the [`sbce`](../../bce/sbce) package docs as they were in each commit — as input for a podcast-style recording; see [references/narration.md](references/narration.md)
+
 Not for a diagram of the current state — that is [bce-diagrams](../bce-diagrams).
 
 ## Composition
