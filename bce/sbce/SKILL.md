@@ -36,9 +36,9 @@ checkout                                      # BC name == the only identity
 
 - `## Boundary` op ↔ one `boundary` entry-point method.
 - `## Requirements` (EARS) ↔ behaviour **and** the tests covering it.
-- `## Entities` ↔ the `entity` layer: the domain nouns the boundary exposes, names only — the names are specification, the types behind them realization. An RP's entity type is listed by the BC whose boundary exposes it, otherwise by none; a noun two BCs share is defined once in the system doc's `## Ubiquitous language`.
+- `## Entities` ↔ the `entity` layer: the entities of this BC's own `entity` layer, names only — the names are specification, the types behind them realization. Exposed or not does not matter; a BC without an `entity` layer omits the section. An RP's entities are defined by the RP, not listed by the BCs that use them; a noun that spans components or has no single owner is defined once in the system doc's `## Ubiquitous language`.
 - Every BC has a boundary and every boundary a spec: `new` declares use cases — all-or-nothing functionality reachable from outside the system.
-- An RP (`/bce`) is realization without specification — control and/or entity, no boundary, called only by BCs and other RPs — and carries no spec. Its package doc is `# Title` plus the `>` one-line responsibility, optionally `## Decisions` — never `## Boundary` or `## Requirements`; a package doc without `## Boundary` is not a spec. An RP that gains an outside caller becomes a BC through `/sbce new <name>`; package and name stay.
+- An RP (`/bce`) is realization without specification — control and/or entity, no boundary, called only by BCs and other RPs — and carries no spec. Its package doc is `# Title` plus the `>` one-line responsibility, optionally `## Entities` (one bullet per entity of its own `entity` layer: name plus a one-line meaning; omitted when it has none) and `## Decisions` — never `## Boundary` or `## Requirements`; a package doc without `## Boundary` is not a spec. An RP that gains an outside caller becomes a BC through `/sbce new <name>`; package and name stay.
 
 ## System doc (base package)
 
