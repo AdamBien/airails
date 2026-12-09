@@ -10,8 +10,7 @@ An [AIrails.dev](https://airails.dev) skill animating how the business component
 - The page keeps a fixed layout across frames, so nodes never jump; it offers play, a slider, keyboard navigation, a per-commit change list, dark mode, and draggable nodes, with no external resources
 - `-md` writes the frames as a Markdown document — index table, one section per frame with its changes and the component graph after the commit in [outline](../outline) line shape — the text equivalent of the page for a README, an ADR, or an agent without a browser
 - A text report on stdout lists every frame and its changes — the agent's source for the narration, and useful on its own in a terminal
-
-- On request the agent also writes a spoken version — chapters instead of frames, plain prose instead of symbols, intent read from the [`sbce`](../../bce/sbce) package docs as they were in each commit — as input for a podcast-style recording; see [references/narration.md](references/narration.md)
+- In `narrate` mode the agent also writes a spoken version — chapters instead of frames, plain prose instead of symbols, intent read from the [`sbce`](../../bce/sbce) package docs as they were in each commit — as input for a podcast-style recording or a course episode; see [references/narration.md](references/narration.md). The mode is the skill's, not the scanner's
 
 Not for a diagram of the current state — that is [bce-diagrams](../bce-diagrams).
 
@@ -28,14 +27,18 @@ Not for a diagram of the current state — that is [bce-diagrams](../bce-diagram
 /bce-evolution ~/work/orders -out docs/bce-evolution.html
 /bce-evolution -tags                            # one frame per release
 /bce-evolution -md docs/bce-evolution.md         # the same history as text
+/bce-evolution narrate                          # plus the spoken script, bce-evolution-narration.md
+/bce-evolution ~/work/orders narrate -out docs/bce-evolution.html
 ```
 
-Or by intent: `how did the BCs of this project evolve?`, `animate the architecture over time`, `when was the pricing RP introduced?`, `describe the architecture changes as text`
+Or by intent: `how did the BCs of this project evolve?`, `animate the architecture over time`, `when was the pricing RP introduced?`, `describe the architecture changes as text`, `write the podcast script of how the architecture evolved`, `narrate the BC history for the next episode`
 
 The scanner can be run directly:
 
 ```
 scripts/zbcevolution <repository> [-out <file>] [-md <file>] [-json <file>] [-max <n>] [-tags]
 ```
+
+It knows no `narrate`; the narration is written by the agent from the scanner's report.
 
 Requires JDK 25+ and git.

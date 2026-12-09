@@ -2,6 +2,8 @@
 
 The page and the Markdown document are for reading and scanning. The narration is for the ear — a script a person reads into a microphone, or a transcript draft for an episode. It is written by the agent from the scanner's report and the project's specs; the scanner stays unchanged.
 
+Entered as the skill's `narrate` mode — `/bce-evolution [repository] [scanner options] narrate` — or by intent: a podcast script, a spoken retrospective, episode input. The scanner runs first as in the ordinary workflow; this file governs what is written from its report.
+
 Deliver it as a Markdown file next to the other output (never into `src/`), one `## ` heading per chapter, plain prose below it.
 
 ## Sources, in order of trust

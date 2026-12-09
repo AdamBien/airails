@@ -1,12 +1,12 @@
 ---
 name: bce-evolution
-description: Animate how the business components (BCs) and realization packages (RPs) of a BCE-structured project evolved over its git history — one frame per commit that adds, removes, promotes, or demotes a component or changes a cross-component dependency, as a self-contained HTML timeline with play, slider, and per-commit change list, optionally also as a Markdown document with the same frames, plus a text report on stdout. Bundled scanner `scripts/zbcevolution` (single-file Java 25, needs git). Use when asked how the architecture, the BCs, or their dependencies changed over time, for an architecture timeline, an animated or time-lapse BC diagram, a retrospective of a project's structure, or when a BC was introduced or removed. Triggers on "BC evolution", "architecture evolution", "how did the BCs evolve", "BC history", "component timeline", "animate the architecture", "architecture over time", "when was this BC added", "architecture changelog". Not for a diagram of the current state — use `bce-diagrams`.
-argument-hint: "[repository path] [options]"
+description: Animate how the business components (BCs) and realization packages (RPs) of a BCE-structured project evolved over its git history — one frame per commit that adds, removes, promotes, or demotes a component or changes a cross-component dependency, as a self-contained HTML timeline with play, slider, and per-commit change list, optionally also as a Markdown document with the same frames, plus a text report on stdout; on request also as a spoken narration script (chapters, plain prose, intent from the package docs) for a podcast or course episode. Bundled scanner `scripts/zbcevolution` (single-file Java 25, needs git). Use when asked how the architecture, the BCs, or their dependencies changed over time, for an architecture timeline, an animated or time-lapse BC diagram, a retrospective of a project's structure, or when a BC was introduced or removed. Triggers on "BC evolution", "architecture evolution", "how did the BCs evolve", "BC history", "component timeline", "animate the architecture", "architecture over time", "when was this BC added", "architecture changelog", "narrate the architecture history", "podcast script of the evolution", "spoken retrospective", "evolution episode input". Not for a diagram of the current state — use `bce-diagrams`.
+argument-hint: "[repository path] [scanner options] [narrate]"
 ---
 
 # BCE Evolution
 
-Show how the components of a [BCE](https://bce.design) application came to be: which commits introduced, removed, promoted, or demoted a BC or RP, and when cross-component dependencies appeared. The bundled scanner walks the git history and writes the result as an animated page, as a Markdown document, or as both; this skill narrates it.
+Show how the components of a [BCE](https://bce.design) application came to be: which commits introduced, removed, promoted, or demoted a BC or RP, and when cross-component dependencies appeared. The bundled scanner walks the git history and writes the result as an animated page, as a Markdown document, or as both; this skill narrates it — in a few sentences by default, or as a full spoken script in `narrate` mode.
 
 ## BCE Terminology
 
@@ -21,11 +21,17 @@ Show how the components of a [BCE](https://bce.design) application came to be: w
 3. **Read the report** — stdout lists every frame with its date, commit, subject, component counts, and the changes it introduced. This is the agent's source for the narration; it needs no second scan.
 4. **Deliver** — open the page for the user (or publish it as an artifact where the host supports that), or hand over the Markdown document when text was asked for, and narrate the milestones in a few sentences: the first components, each addition and removal, promotions and demotions, the commits where dependencies arrived, and the shape at HEAD. Point out an RP that gained a boundary, a dependency drawn into another component's boundary (a violation of `/bce`), and dependency growth concentrated in one component — these are the findings worth the user's attention.
 
-5. **Narrate for the ear on request** — when the user wants a spoken version, a podcast script, or input for an episode, follow `references/narration.md`: chapters instead of frames, spoken forms instead of symbols, and the intent read from the package docs as they were in each frame's commit where the project uses `/sbce`. Write it as a Markdown file; no scanner option is needed.
+5. **Narrate for the ear in `narrate` mode** — entered with the word `narrate` among the arguments (`/bce-evolution narrate`, `/bce-evolution ~/work/orders narrate`) or by intent: a spoken version, a podcast script, a spoken retrospective, input for a `/bce-episode` or `/io-episode`. Run steps 1–3 as usual, then follow `references/narration.md`: chapters instead of frames, spoken forms instead of symbols, and the intent read from the package docs as they were in each frame's commit where the project uses `/sbce`. Write the script as a Markdown file next to the other output (`bce-evolution-narration.md` unless the user names one); the page and document are still produced. `narrate` is a mode of this skill, not a scanner option — the scanner rejects it.
 
-### Options
+### Arguments
 
-| Option | Effect |
+The skill's arguments are the scanner's options plus one mode word; everything except `narrate` is passed to the scanner unchanged.
+
+| Mode | Effect |
+|---|---|
+| `narrate` | also write the spoken narration script per `references/narration.md` (step 5); handled by the skill, never passed to the scanner |
+
+| Scanner option | Effect |
 |---|---|
 | `<repository>` | git working tree to analyze; default is the current directory |
 | `-out <file>` | HTML animation to write; default `bce-evolution.html` in the current directory |
@@ -68,7 +74,7 @@ Requires JDK 25+ and `git` on the PATH. A run over a few hundred commits takes s
 
 ## Composition
 
-- `references/narration.md` — the spoken version: sources, chaptering, spoken forms, and how to state intent without overclaiming. Read when the user asks for a podcast script, a spoken retrospective, or episode input.
+- `references/narration.md` — the spoken version: sources, chaptering, spoken forms, and how to state intent without overclaiming. Read in `narrate` mode, i.e. when the argument `narrate` is given or the user asks for a podcast script, a spoken retrospective, or episode input.
 - `/sbce` keeps the intent the narration draws on: responsibility lines, `## Decisions`, the system doc's mission and `## Components`.
 - `/bce-episode` and `/io-episode` take the narration as input for a transcript draft; this skill never writes episode files.
 - `/bce` defines BC, RP, and the layers; the detection rules above are its directory layout applied to history.
