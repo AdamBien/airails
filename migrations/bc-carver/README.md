@@ -8,7 +8,7 @@ An [AIrails.dev](https://airails.dev) skill that **carves candidate business com
 - Names each BC with one canonical glossary term (a single lowercase token — the future sbce BC name) and a one-line responsibility.
 - Writes `migration/CARVING.md`: the components, the `current location → target BC / layer` diff, an explicit `## Unmapped` bucket, and its own `## Open Questions`.
 
-The diff is the backlog for **incremental (strangler) refactoring**. Candidates, not verdicts — a human confirms the cut before anything downstream runs. In auto mode (`Mode: auto` in `migration/PLAN.md`) ambiguous assignments follow the strongest coupling, the cut is marked `derived, unconfirmed`, and the review happens afterwards via `migration/DERIVED.md`.
+The diff is the backlog for **incremental (strangler) refactoring**. Candidates, not verdicts — a human confirms the cut before anything downstream runs. In auto mode (`Mode: auto` in `migration/PLAN.md`) the capabilities of a system brief are the cut when one exists, ambiguous assignments follow the vision and the strongest coupling, the cut is marked `derived, unconfirmed`, and the review happens afterwards via `migration/DERIVED.md`.
 
 ## Composition
 

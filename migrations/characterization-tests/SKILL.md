@@ -45,7 +45,7 @@ When `migration/PLAN.md` carries `Mode: auto`, or `auto` is passed (`/characteri
 
 - **Target** — start the system yourself, locally, from what the repo provides: compose file, container build, the build's run goal, a documented start script. The coordinates are the ones you started; the same holds for the migrated system at replay. Never take coordinates from configuration files pointing elsewhere — a host you did not start may be production.
 - **Credentials** — only those the repo ships for that local instance.
-- **Flows** — every inventoried entry point; churn hotspots from `migration/PLAN.md` first.
+- **Flows** — every inventoried entry point; with a system brief (`Brief: <path>` in `PLAN.md`) the flows of its capabilities in their build order first, then churn hotspots. Flows realizing an explicit `## Out of scope` line are still recorded, tagged `scope: excluded — system brief` in the header: the brief decides they need not survive, the recording shows what disappears.
 - **Mutating stimuli** — allowed only when you also started the data store with resettable seed data; otherwise observe-only.
 - **Diffs** — every diff is a regression: fix the migrated system or revert the step. Auto mode never accepts a change; `accepted:` lines remain a human decision.
 

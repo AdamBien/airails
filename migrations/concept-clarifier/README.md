@@ -6,7 +6,7 @@ An [AIrails.dev](https://airails.dev) skill that **resolves the open questions a
 
 - Builds one work queue from `migration/CONCEPTS.md` and `migration/CARVING.md` open questions plus every hypothesis-marked glossary entry.
 - Two modes: a **live interview** (`AskUserQuestion`, evidence in the options) and an **async questionnaire** (`migration/INTERVIEW.md`) for a remote expert, folded back on a later run.
-- **Auto mode** (`Mode: auto` in `migration/PLAN.md`, or `/concept-clarifier auto`): no questions — answers are derived from the evidence pointers, stamped `derived: <evidence>, <date>`, and logged in `migration/DERIVED.md`, lowest confidence first. Undecided evidence takes the least-change default and stays open.
+- **Auto mode** (`Mode: auto` in `migration/PLAN.md`, or `/concept-clarifier auto`): no questions — answers are derived from the system brief (language, capabilities, decisions; the vision breaks ties) and the evidence pointers, stamped `derived: <evidence>, <date>`, and logged in `migration/DERIVED.md`, lowest confidence first. Undecided evidence takes the least-change default and stays open.
 - Folds answers into `migration/GLOSSARY.md` with provenance (`confirmed: <name>, <date>`) and consequences — merge aliases, split homonyms, fix the canonical term; non-entry decisions go to `## Decisions`.
 
 Outside auto mode it never answers a question itself. A derived answer is never recorded as confirmed; a later live or async run upgrades or overturns it.

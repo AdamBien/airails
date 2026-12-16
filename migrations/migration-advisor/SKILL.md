@@ -52,12 +52,19 @@ The routing-critical facts live in people's heads. Ask 3–4 enumerable question
 
 Requested as `/migration-advisor auto [<target>]`, or by intent ("without questions", "derive the answers", "auto mode"). Skip the interview, derive its answers, ask nothing:
 
-- **Goal** — the `<target>` argument; without one, full BCE on the stack skill matching the legacy platform. Auto mode serves the common case: simplify, then port to a given target architecture.
+- **Goal** — the `<target>` argument; without one, the brief's mission and vision; without a brief, full BCE on the stack skill matching the legacy platform. Auto mode serves the common case: simplify, then port to a given target architecture.
 - **Keep running** — from liveness: recent commits or deployment descriptors of a live environment → yes, lift first; frozen → rearchitect directly. Undecided → assume yes.
 - **Domain expert** — assume none: `/concept-clarifier` runs in derive mode. The bus-factor names become the suggested reviewers of the derived decisions.
-- **Deadline** — platform end-of-life read from the build files (JDK, `javax.*`, server versions); none assumed otherwise.
+- **Deadline** — a date in the brief's `## Success measures` or `## Decisions`; else platform end-of-life read from the build files (JDK, `javax.*`, server versions); none assumed otherwise.
 
-Write `Mode: auto` as the first line below the title of `migration/PLAN.md` — the switch every downstream skill reads — and list each derived answer with its evidence under `## Assumptions`. Decision points in the sequence become review points: the steps run without waiting, each logs what it derived in `migration/DERIVED.md`, and a human reviews that file afterwards. Deleting the `Mode:` line returns the pipeline to interviews.
+**The system brief is the intent source.** Code shows what the legacy system is; only a brief (`/system-brief`) says what the target system is for. Look for one before deriving: a path passed as argument, `system-brief.md` beside the README, an existing sbce system doc, or the README's hand-written inception prose. Where the brief speaks, it outranks every inference from code:
+
+- **Vision** — the desired future state decides the entry path: a vision the current structure can deliver → replatform is terminal; one that needs capabilities the structure hides → rearchitect. Quote the vision next to the recommended path.
+- **Capabilities, Language, Out of scope, Decisions** — not interpreted here; downstream skills read them as the cut, the canonical terms, the exclusions, and settled answers.
+
+Without a brief, say so under `## Assumptions`: intent questions then fall back to the least-change default, and the plan names how many would be answered by one.
+
+Write `Mode: auto` as the first line below the title of `migration/PLAN.md` — the switch every downstream skill reads — followed by `Brief: <path>` or `Brief: none`, so every step reads the same brief, and list each derived answer with its evidence under `## Assumptions`. Decision points in the sequence become review points: the steps run without waiting, each logs what it derived in `migration/DERIVED.md`, and a human reviews that file afterwards. Deleting the `Mode:` line returns the pipeline to interviews.
 
 ## Output
 

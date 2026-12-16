@@ -44,17 +44,23 @@ On fold-back, parse each answered block; leave unanswered blocks untouched. Part
 
 Answer the queue from evidence instead of from a person. Follow the CONCEPTS.md evidence pointers into the code base and read what they point at — schema, mappings, labels, types. No new concepts; that stays the extractor's job.
 
-| Theme | Derived answer |
-|---|---|
-| Synonym merge | Both names bind to the same table, column, or type, or one labels the other in the UI → same concept. |
-| Homonym split | One name binds to different tables or types with disjoint attributes → different concepts. |
-| Abbreviation | Expansion found in a column comment, i18n label, or mapped entity name. |
-| Canonical term | The form from the highest-ranked naming source (extractor ranking). Language: the dominant language of the code identifiers. |
-| BC assignment | The candidate with the strongest co-occurrence. |
+Two sources, two kinds of question. The **system brief** named in `PLAN.md` (`Brief: <path>`) answers what the target system should be; the **code** answers what the legacy system is. Consult the brief first:
 
-- **Confidence** — high: two or more source kinds agree; medium: one source kind; low: evidence is missing or contradicts itself.
+| Theme | From the system brief | Else from the code |
+|---|---|---|
+| Synonym merge | `## Language` defines one noun covering both names → same concept. | Both names bind to the same table, column, or type, or one labels the other in the UI → same concept. |
+| Homonym split | `## Language` or `## Decisions` records a second meaning, or two capabilities each own the noun → different concepts. | One name binds to different tables or types with disjoint attributes → different concepts. |
+| Abbreviation | — | Expansion found in a column comment, i18n label, or mapped entity name. |
+| Canonical term | The noun as `## Language` spells it; language: the brief's. | The form from the highest-ranked naming source (extractor ranking); language: the dominant one in the code identifiers. |
+| BC assignment | The capability whose one-liner names the concept. | The candidate with the strongest co-occurrence. |
+
+- **The vision breaks ties.** When neither the brief's sections nor the code decide, choose the candidate that serves the vision's future state, name the rejected one, and cap the confidence at medium. The vision never overrides explicit evidence and never justifies dropping a concept — exclusions come only from `## Out of scope`.
+- **Brief and code contradict** (the brief defines one noun, the legacy keeps two tables) → apply the brief's reading, since it is the target that is being built, with low confidence; the question stays open.
+- A question parked under the brief's `## Open issues` is unanswered by definition: least-change default, stays open.
+
+- **Confidence** — high: the brief states it, or two or more source kinds agree; medium: one source kind, or decided by the vision; low: evidence is missing or contradicts itself.
 - **Low confidence takes the least-change default** — keep two concepts rather than merge, keep the current term, keep the package where it is — and the question stays open, unstruck. It no longer blocks; a later live or async run picks it up.
-- **Stamp** `derived: <evidence pointer>, <YYYY-MM-DD>` in place of the hypothesis marker; in `CONCEPTS.md`: `~~Q3: …~~ → derived, see GLOSSARY.md`. Never stamp `confirmed:` — that word is reserved for a named human.
+- **Stamp** `derived: <evidence pointer>, <YYYY-MM-DD>` — for the brief, the pointer is `system brief § <section>`; the stakeholders signed off the brief, not this question, so it is still derived — in place of the hypothesis marker; in `CONCEPTS.md`: `~~Q3: …~~ → derived, see GLOSSARY.md`. Never stamp `confirmed:` — that word is reserved for a named human.
 - Apply the fold-back consequences below exactly as for a confirmed answer.
 - Log in `migration/DERIVED.md`: one row per derived decision — Q-id or topic, decision, evidence, confidence, skill — rows ordered lowest confidence first. This file is the single review surface that replaces the interview.
 

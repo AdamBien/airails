@@ -60,7 +60,9 @@ Write `migration/CARVING.md` — regenerable, diffable:
 
 When `migration/PLAN.md` carries `Mode: auto`, or the skill is invoked as `/bc-carver auto`, nothing waits for a human:
 
-- An ambiguous assignment goes to the candidate with the strongest co-occurrence. Still write the question under `## Open Questions`, followed by `→ derived: <bc-name> — <evidence>`, and apply the assignment in the diff.
+- **With a system brief** (`Brief: <path>` in `PLAN.md`) its `## Capabilities` are the cut — stakeholders already carved, the co-occurrence graph only assigns. One BC per capability, named as the brief names it; map concepts by the capability one-liners first, co-occurrence second. `## Interactions` are the expected `uses`; legacy coupling the brief does not list is recorded as found and logged. Code realizing an `## Out of scope` line goes to `## Unmapped` with the reason `out of scope — system brief`. A dense cluster no capability covers is not dropped: keep it as its own candidate BC and raise the question.
+- When capabilities and coupling leave an assignment undecided, the brief's vision breaks the tie: the candidate serving the future state wins, the rejected one is named, confidence at most medium.
+- Without a brief, an ambiguous assignment goes to the candidate with the strongest co-occurrence. Still write the question under `## Open Questions`, followed by `→ derived: <bc-name> — <evidence>`, and apply the assignment in the diff.
 - Coupling too close to call takes the least-change default: the package stays whole and goes to one BC, no class-level split; the question stays open.
 - Write `Status: derived, unconfirmed` below the title. Downstream steps consume the cut without waiting for confirmation.
 - Log each derived assignment in `migration/DERIVED.md`: one row per derived decision — Q-id or topic, decision, evidence, confidence, skill — rows ordered lowest confidence first.

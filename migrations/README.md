@@ -49,12 +49,13 @@ Most migrations share one goal: simplify, then port to a given target architectu
 
 | Skill | Instead of asking |
 |---|---|
-| migration-advisor | Goal from the argument, the rest from repo and git signals; listed under `## Assumptions` in the plan |
-| concept-clarifier | Synonyms, homonyms, abbreviations, and canonical terms from the evidence pointers |
-| bc-carver | Ambiguous assignments follow the strongest coupling; the cut is marked `derived, unconfirmed` |
-| characterization-tests | Starts the system locally from the repo; every diff is a regression |
+| migration-advisor | Goal from the argument or the brief's mission and vision, the rest from repo and git signals; listed under `## Assumptions` in the plan |
+| concept-clarifier | Canonical terms, merges, and splits from the brief's language and decisions; abbreviations and legacy facts from the evidence pointers |
+| bc-carver | The brief's capabilities are the cut; otherwise ambiguous assignments follow the strongest coupling; marked `derived, unconfirmed` |
+| characterization-tests | Starts the system locally from the repo; the brief's capabilities order the flows; every diff is a regression |
 | simplifier | A red replay reverts the pass |
 
+- Two sources: a [system brief](../bce/system-brief/) says what the target system is for, the code says what the legacy system is — the brief wins on intent, and its vision breaks the ties neither decides; without a brief, auto mode runs on code alone
 - Derived answers are stamped `derived: <evidence>, <date>`, never `confirmed: <name>` — re-runs keep confirmed entries as ground truth and re-open derived ones on contradicting evidence
 - Undecided evidence takes the least-change default (no merge, no rename, no move) and the question stays open without blocking
 - `migration/DERIVED.md` lists every derived decision, lowest confidence first — one review afterwards replaces the interviews upfront; a later `/concept-clarifier` live or async run upgrades derived answers to confirmed
