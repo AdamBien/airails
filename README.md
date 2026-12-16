@@ -39,7 +39,7 @@ Bundles are agent-neutral subsets, one zip per bundle in the rolling [skills rel
 | `web` | core + web-conventions, javascript-conventions, web-static, web-sprinkles, web-components, web-system-tests, web-latest, web-pwa, web-performance-reviewer, web-standards-reviewer |
 | `migrations` | core + migration-advisor, concept-extractor, concept-clarifier, bc-carver, concept-annotator, characterization-tests, simplifier, java-conventions, concerns, java-distiller, python-to-java |
 | `fullstack` | `sbce` + `documentation` + `java-server` + `web` — from system brief to a running, documented backend and frontend |
-| `sbce` | sbce, ears-tests, capability-brief, system-brief — the spec-driven workflow on top of a stack bundle |
+| `sbce` | sbce, ears-tests, capability-brief, system-brief, code-to-sbce, sbce-to-briefs — the spec-driven workflow on top of a stack bundle |
 | `documentation` | readme, bce-diagrams, bce-evolution, mermaid, drawio, outline — inside every stack bundle's core, standalone for custom installs |
 | `skills` | every skill |
 
@@ -104,7 +104,7 @@ Outside the sequence:
 
 - **Exclusive grounding** — the selection rule for layers 4 and 5: standards first, zero dependencies, no build step. The model's prior on public standards, gated by the Baseline snapshot in [web-conventions](web/web-conventions).
 - **Controlled decompression** — modifiers reopen one decision each: [showtime](bce/showtime) skips verification, [web-latest](web/web-latest) lifts the Baseline policy, [web-pwa](web/web-pwa) adds offline support, [web-performance-reviewer](web/web-performance-reviewer), [web-standards-reviewer](web/web-standards-reviewer), and [bce-reviewer](bce/bce-reviewer) add opt-in reviews. Transformers apply layers 3–5 to existing code: [java-distiller](java/java-distiller), [python-to-java](java/python-to-java), [simplifier](migrations/simplifier); [enterprisifier](java/enterprisifier) inverts them.
-- **Recovery and projection** — [system-brief](bce/system-brief) carves a greenfield system into capabilities with its stakeholders, [capability-brief](bce/capability-brief) captures each as a use case or user story and feeds layer 2; the migration skills recover domain vocabulary from legacy code and feed it likewise: [concept-extractor](migrations/concept-extractor), [concept-clarifier](migrations/concept-clarifier), [bc-carver](migrations/bc-carver), [concept-annotator](migrations/concept-annotator), routed by [migration-advisor](migrations/migration-advisor). [readme](documentation/readme), [bce-diagrams](documentation/bce-diagrams), [mermaid](documentation/mermaid), [drawio](documentation/drawio), and [outline](documentation/outline) render layers 2 and 3 for humans; [bce-evolution](documentation/bce-evolution) replays how they changed over the git history.
+- **Recovery and projection** — [system-brief](bce/system-brief) carves a greenfield system into capabilities with its stakeholders, [capability-brief](bce/capability-brief) captures each as a use case or user story and feeds layer 2; [code-to-sbce](bce/code-to-sbce) recovers the spec delta from code that changed first, and [sbce-to-briefs](bce/sbce-to-briefs) projects the specs back into briefs; the migration skills recover domain vocabulary from legacy code and feed it likewise: [concept-extractor](migrations/concept-extractor), [concept-clarifier](migrations/concept-clarifier), [bc-carver](migrations/bc-carver), [concept-annotator](migrations/concept-annotator), routed by [migration-advisor](migrations/migration-advisor). [readme](documentation/readme), [bce-diagrams](documentation/bce-diagrams), [mermaid](documentation/mermaid), [drawio](documentation/drawio), and [outline](documentation/outline) render layers 2 and 3 for humans; [bce-evolution](documentation/bce-evolution) replays how they changed over the git history.
 
 ## What's Inside
 
@@ -116,6 +116,8 @@ One capability spec equals one business component, and the spec is the boundary 
 - [**ears-tests**](bce/ears-tests) — Parameterized (table-driven) tests generated from the EARS requirement statements in a capability spec, one labeled row per requirement id
 - [**capability-brief**](bce/capability-brief) — A use case or user story completed with the domain owner against a completeness checklist, so `/sbce new` authors the spec in one shot without questions
 - [**system-brief**](bce/system-brief) — The mission, actors and the carving of a whole system into named capabilities, confirmed with the stakeholders once; each line is a one-shot input to `capability-brief`, the rest seeds the sbce system doc
+- [**code-to-sbce**](bce/code-to-sbce) — The reverse direction for code that changed first: the spec delta the code implies, proposed from tests and boundary code and written after one confirmation
+- [**sbce-to-briefs**](bce/sbce-to-briefs) — Use cases and the system brief regenerated from the package docs, so analysts read the current state in Confluence, Jira or a wiki
 
 ### Java
 

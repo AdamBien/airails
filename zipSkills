@@ -69,7 +69,8 @@ List<String> core() {
 /// twice. A skill in no bundle still ships in the per-agent and
 /// `airails-skills.zip` archives; the build lists such skills.
 List<Bundle> bundles() {
-    var sbce = new Bundle("sbce", List.of("sbce", "ears-tests", "capability-brief", "system-brief"));
+    var sbce = new Bundle("sbce", List.of("sbce", "ears-tests", "capability-brief", "system-brief",
+            "code-to-sbce", "sbce-to-briefs"));
     var documentation = new Bundle("documentation", documentation());
     var javaServer = new Bundle("java-server", with(
             "microprofile-server", "continuous-testing", "aws-cdk",
