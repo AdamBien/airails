@@ -6,6 +6,7 @@ An [AIrails.dev](https://airails.dev) skill that is the **front door for legacy 
 
 - Gathers **shallow, read-only signals** from three optional sources: a repo probe (always), git history (if present), and a reachable running instance (if any).
 - Runs a short interview (`AskUserQuestion`), pre-filled from the probes, for the routing-critical facts code cannot show — must it keep running, is a domain expert available, is the goal a clean runtime or full BCE, is there a deadline.
+- **Auto mode** (`/migration-advisor auto [<target>]`) skips the interview, derives those answers from the probes, and writes `Mode: auto` plus the assumptions into the plan — the switch that makes every downstream skill derive instead of ask.
 - Writes `migration/PLAN.md`: findings with evidence and caveats, a recommended path with its reasoning, and the skill sequence to invoke.
 
 Stays under a minute. Deep vocabulary mining and behavior capture are steps in the plan, not prerequisites — `/concept-extractor` and `/characterization-tests` own those.
@@ -17,4 +18,4 @@ Stays under a minute. Deep vocabulary mining and behavior capture are steps in t
 
 ## Usage
 
-Invoke as `/migration-advisor`, or let it trigger from a migration request. The output is a recommendation with its evidence shown — a human edits `migration/PLAN.md` before invoking the first step.
+Invoke as `/migration-advisor`, or let it trigger from a migration request. The output is a recommendation with its evidence shown — a human edits `migration/PLAN.md` before invoking the first step. In auto mode the review moves to the end: `migration/DERIVED.md` lists every derived decision, lowest confidence first.

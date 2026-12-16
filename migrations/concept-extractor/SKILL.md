@@ -81,5 +81,6 @@ The glossary outlives `migration/`: its canonical terms feed the new system's sb
 - All output goes to `migration/` — a well-known path is the contract downstream skills read from, and one folder keeps the legacy repo clean (one `.gitignore` line, one `rm -r` after migration).
 - Never overwrite a human-edited file: regenerate `CONCEPTS.md` to `migration/CONCEPTS.new.md` when the original was modified; only ever append to `GLOSSARY.md`.
 - Confirmed glossary entries and its `## Decisions` section are ground truth: on re-runs keep their merges, splits, and canonical terms, and do not re-open answered questions — resolved Q-ids stay resolved in `CONCEPTS.new.md`.
+- Entries stamped `derived:` (auto mode of `/concept-clarifier`) are defaults, not ground truth: keep them while the evidence still supports them, re-open the question when new evidence contradicts them.
 - Noise is contextual — a pattern word can be a domain term (Booking in payments, Position in trading). When a noise-list word appears in DB columns or UI labels, keep it as a concept.
 - Do not carve business components or propose architecture — downstream skills (`bce`, `sbce`) consume the output.

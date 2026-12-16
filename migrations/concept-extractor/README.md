@@ -18,4 +18,4 @@ Produces **candidates for human review, never verdicts**. Does not carve busines
 
 ## Usage
 
-Invoke explicitly as `/concept-extractor` on the system to analyze. All output lands in the analyzed project's `migration/` folder. Re-runs respect a human-edited `CONCEPTS.md` (regenerate to `CONCEPTS.new.md`) and treat confirmed glossary entries as ground truth. The noise-word list lives in [references/noise-words.md](references/noise-words.md).
+Invoke explicitly as `/concept-extractor` on the system to analyze. All output lands in the analyzed project's `migration/` folder. Re-runs respect a human-edited `CONCEPTS.md` (regenerate to `CONCEPTS.new.md`) and treat confirmed glossary entries as ground truth; entries only `derived:` in auto mode are re-opened when new evidence contradicts them. The noise-word list lives in [references/noise-words.md](references/noise-words.md).

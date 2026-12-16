@@ -7,6 +7,7 @@ An [AIrails.dev](https://airails.dev) skill that **pins the observed behavior of
 - Owns the **record → replay → reconcile** discipline: record normalized stimulus/observation pairs, replay them against the migrated system, report every diff.
 - The observable **surface is system-dependent** — HTTP (bundled), messaging, batch/file, CLI, database state. Assert the outermost surface that shows the behavior.
 - A diff is a question, not a verdict: regression (fix the system) or accepted change (update the recording with an `accepted:` line, a human decision).
+- **Auto mode** (`Mode: auto` in `migration/PLAN.md`): starts the system locally from the repo instead of asking for coordinates, records every inventoried flow, and treats every diff as a regression — nothing is ever accepted without a human.
 
 These are [system tests](https://en.wikipedia.org/wiki/System_testing) whose expectations are **recorded, not specified** — the executable oracle that brackets every code-changing migration step.
 

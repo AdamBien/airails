@@ -1,6 +1,6 @@
 ---
 name: migration-advisor
-description: Front door for legacy migrations — assess a legacy system from shallow read-only signals (repo probe, git history, a reachable running instance) plus a short interview, then recommend an entry path (rehost, replatform, rearchitect) and an ordered sequence of migration skills to invoke. Produces migration/PLAN.md with its evidence shown; routes, never executes. Use when someone wants to migrate, modernize, or port a legacy enterprise Java or web application and needs to know where to start. Triggers on "migrate this legacy app", "how do I modernize this", "port this old system", "where do I start with this legacy codebase", "plan a migration".
+description: Front door for legacy migrations — assess a legacy system from shallow read-only signals (repo probe, git history, a reachable running instance) plus a short interview — or, in auto mode, answers derived from the same signals instead of the interview — then recommend an entry path (rehost, replatform, rearchitect) and an ordered sequence of migration skills to invoke. Produces migration/PLAN.md with its evidence shown; routes, never executes. Use when someone wants to migrate, modernize, or port a legacy enterprise Java or web application and needs to know where to start. Triggers on "migrate this legacy app", "how do I modernize this", "port this old system", "where do I start with this legacy codebase", "plan a migration", "migrate without questions", "auto mode".
 ---
 
 # Migration Advisor
@@ -48,13 +48,26 @@ The routing-critical facts live in people's heads. Ask 3–4 enumerable question
 - Goal: clean modern runtime, or full BCE? → replatform-terminal vs. carve to sbce.
 - Platform EOL / compliance deadline? → urgency; favors lift-first.
 
+## Auto Mode
+
+Requested as `/migration-advisor auto [<target>]`, or by intent ("without questions", "derive the answers", "auto mode"). Skip the interview, derive its answers, ask nothing:
+
+- **Goal** — the `<target>` argument; without one, full BCE on the stack skill matching the legacy platform. Auto mode serves the common case: simplify, then port to a given target architecture.
+- **Keep running** — from liveness: recent commits or deployment descriptors of a live environment → yes, lift first; frozen → rearchitect directly. Undecided → assume yes.
+- **Domain expert** — assume none: `/concept-clarifier` runs in derive mode. The bus-factor names become the suggested reviewers of the derived decisions.
+- **Deadline** — platform end-of-life read from the build files (JDK, `javax.*`, server versions); none assumed otherwise.
+
+Write `Mode: auto` as the first line below the title of `migration/PLAN.md` — the switch every downstream skill reads — and list each derived answer with its evidence under `## Assumptions`. Decision points in the sequence become review points: the steps run without waiting, each logs what it derived in `migration/DERIVED.md`, and a human reviews that file afterwards. Deleting the `Mode:` line returns the pipeline to interviews.
+
 ## Output
 
 Write `migration/PLAN.md`:
 
+- **Mode** and **Assumptions** — auto mode only, see above.
+
 - **Findings** — the gathered signals, each with its source and the caveats that apply. Spot-checkable, never trust-based.
 - **Recommended path** — rehost, replatform, or rearchitect — with the *reasoning* (which signals drove it), so a human who knows the system can override a bad inference.
-- **Sequence** — the ordered skills to invoke (`/characterization-tests record` → … ), with steps marked skippable and why, and the decision points that need a human call flagged.
+- **Sequence** — the ordered skills to invoke (`/characterization-tests record` → … ), with steps marked skippable and why, and the decision points that need a human call flagged — in auto mode, flagged as review points.
 - **Reference, don't restate** — link each step to its own skill README for detail; keep the plan thin so it does not drift from the skills.
 
 The plan is a recommendation with its evidence shown, not a verdict — candidates-not-verdicts applied to the routing decision itself. The human edits it before step one.

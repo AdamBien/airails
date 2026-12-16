@@ -4,7 +4,7 @@ An [AIrails.dev](https://airails.dev) skill for **replatform mode** ("lift, tink
 
 ## Scope
 
-- Owns the **pass discipline**: one transformation or one dependency removal per pass, each bracketed by a characterization replay — green commits, a diff reconciles or reverts.
+- Owns the **pass discipline**: one transformation or one dependency removal per pass, each bracketed by a characterization replay — green commits, a diff reconciles or reverts (in auto mode it always reverts).
 - Dependency removal follows a stack-neutral ladder: platform first → copied/vendored source → keep with justification.
 - Preserves the public surface and the structure — packages, components, routes stay put. Moves and splits are carving.
 

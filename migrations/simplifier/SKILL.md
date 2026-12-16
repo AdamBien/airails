@@ -19,7 +19,7 @@ The middle mode between rehost and rearchitect: the system keeps its structure, 
 1. Pick **one** pass: a single transformation over a bounded scope, or a single dependency removal. Never batch.
 2. Apply it.
 3. Verify with the stack's own build/check loop, then replay the characterization suite.
-4. **Green** → commit the pass. **Diff** → reconcile (an accepted behavior change is a human decision, per characterization-tests) or revert the pass entirely.
+4. **Green** → commit the pass. **Diff** → reconcile (an accepted behavior change is a human decision, per characterization-tests) or revert the pass entirely. With `Mode: auto` in `migration/PLAN.md`: always revert, log the pass as `reverted` with the diff excerpt, and continue with the next pass — acceptance is never automatic.
 5. Log the pass in `migration/SIMPLIFICATION.md` — one line: date, pass, result.
 6. Repeat until the catalog finds no high-impact transformation and the dependency list is settled.
 

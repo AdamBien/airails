@@ -37,4 +37,4 @@ Per package, inside the owned section:
 - Docs only — never touch code, imports, or resources. The smallest possible change to a runnable system is no change.
 - Own only the marked section (`## Migration Notes (concept-annotator)`). Preserve existing package-info content and hand edits outside the marker; re-runs regenerate only the owned section.
 - Open every generated section with the disclaimer `Migration notes — not an sbce spec.` — sbce treats package docs as authoritative boundary contracts, and these hints must never be mistaken for one. `/sbce` later replaces the notes with a real spec.
-- Hints are candidates, not verdicts: phrase as evidence-backed suggestions, never contradict the glossary, carry hypothesis markers and Q-ids instead of resolving them.
+- Hints are candidates, not verdicts: phrase as evidence-backed suggestions, never contradict the glossary, carry hypothesis markers, `derived:` stamps, and Q-ids instead of resolving them — a derived term is annotated as derived, never as confirmed.

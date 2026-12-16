@@ -54,11 +54,20 @@ Write `migration/CARVING.md` — regenerable, diffable:
 - **Diff granularity:** package-level rows by default; class-level rows only where a package splits across BCs — that is where the information matters, and full class listings on large systems are enormous and instantly stale.
 - **Layer** (boundary | control | entity) only where the evidence supports it; leave `—` otherwise.
 - **Unmapped is mandatory** — silent omission reads as "covered".
-- **Open Questions** continue the shared Q-id space from `CONCEPTS.md`: never reuse or renumber ids, continue counting. Ambiguous assignments ("Tariff → contracts or pricing?") are questions, not guesses — resolve via `/concept-clarifier`.
+- **Open Questions** continue the shared Q-id space from `CONCEPTS.md`: never reuse or renumber ids, continue counting. Ambiguous assignments ("Tariff → contracts or pricing?") are questions, not guesses — resolve via `/concept-clarifier`, or per Auto Mode below.
+
+## Auto Mode
+
+When `migration/PLAN.md` carries `Mode: auto`, or the skill is invoked as `/bc-carver auto`, nothing waits for a human:
+
+- An ambiguous assignment goes to the candidate with the strongest co-occurrence. Still write the question under `## Open Questions`, followed by `→ derived: <bc-name> — <evidence>`, and apply the assignment in the diff.
+- Coupling too close to call takes the least-change default: the package stays whole and goes to one BC, no class-level split; the question stays open.
+- Write `Status: derived, unconfirmed` below the title. Downstream steps consume the cut without waiting for confirmation.
+- Log each derived assignment in `migration/DERIVED.md`: one row per derived decision — Q-id or topic, decision, evidence, confidence, skill — rows ordered lowest confidence first.
 
 ## Rules
 
 - Documentation only — zero code changes; `/sbce` + the stack skill execute the carving, one BC at a time.
-- A human confirms the cut before anything downstream consumes it.
+- A human confirms the cut before anything downstream consumes it — except in auto mode, where the cut is marked unconfirmed and reviewed afterwards.
 - Respect `GLOSSARY.md` `## Decisions` on re-runs: resolved assignments stay resolved.
 - Never overwrite a human-edited `CARVING.md` — regenerate to `migration/CARVING.new.md` (same convention as `CONCEPTS.md`).

@@ -28,9 +28,9 @@ graph TD
 
 ## Skills
 
-- [**migration-advisor**](migration-advisor/) — Front door: assesses the system from shallow read-only signals (repo probe, git history, a running instance) plus a short interview, recommends an entry path and an ordered skill sequence in `migration/PLAN.md`; routes, never executes
+- [**migration-advisor**](migration-advisor/) — Front door: assesses the system from shallow read-only signals (repo probe, git history, a running instance) plus a short interview — or derived assumptions in auto mode — recommends an entry path and an ordered skill sequence in `migration/PLAN.md`; routes, never executes
 - [**concept-extractor**](concept-extractor/) — Mines candidate domain concepts from every naming source (database schema, UI labels, external contracts, code); writes `migration/CONCEPTS.md`, seeds `migration/GLOSSARY.md`
-- [**concept-clarifier**](concept-clarifier/) — Resolves open questions and glossary hypotheses with a domain expert, live or via `migration/INTERVIEW.md`; records answers with provenance
+- [**concept-clarifier**](concept-clarifier/) — Resolves open questions and glossary hypotheses with a domain expert, live or via `migration/INTERVIEW.md`, or derives them from the evidence in auto mode; records answers with provenance
 - [**bc-carver**](bc-carver/) — Clusters confirmed concepts into candidate business components; documents the as-is → to-be diff in `migration/CARVING.md`
 - [**concept-annotator**](concept-annotator/) — Projects concepts, target BC, and refactoring hints into per-package `package-info.java` migration notes
 - [**characterization-tests**](characterization-tests/) — Pins observed behavior of the running legacy system as replayable golden masters in `migration/characterization/`; system tests with recorded expectations, records before, replays after the lift and each carving step; surface-dependent (HTTP bundled), composes with [system-tests](../bce/system-tests/) and the stack skill
@@ -38,10 +38,28 @@ graph TD
 
 ## Conventions
 
-- All skills are invoked explicitly (`/concept-extractor`, …) and produce candidates for human review
+- All skills are invoked explicitly (`/concept-extractor`, …) and produce candidates for human review — before the next step by default, afterwards in auto mode
 - Pipeline artifacts live in the analyzed project's `migration/` folder; open questions carry stable Q-ids across artifacts
 - `GLOSSARY.md` records confirmed terms and decisions; extractor and carver re-runs treat it as ground truth
 - `migration/` is deleted after the migration; `GLOSSARY.md` is promoted into the new system
+
+## Auto Mode
+
+Most migrations share one goal: simplify, then port to a given target architecture. For these the questions can be derived from the code base instead of asked. `/migration-advisor auto [<target>]` skips the interview and writes `Mode: auto` into `migration/PLAN.md`; every downstream skill reads that line and derives instead of asks.
+
+| Skill | Instead of asking |
+|---|---|
+| migration-advisor | Goal from the argument, the rest from repo and git signals; listed under `## Assumptions` in the plan |
+| concept-clarifier | Synonyms, homonyms, abbreviations, and canonical terms from the evidence pointers |
+| bc-carver | Ambiguous assignments follow the strongest coupling; the cut is marked `derived, unconfirmed` |
+| characterization-tests | Starts the system locally from the repo; every diff is a regression |
+| simplifier | A red replay reverts the pass |
+
+- Derived answers are stamped `derived: <evidence>, <date>`, never `confirmed: <name>` — re-runs keep confirmed entries as ground truth and re-open derived ones on contradicting evidence
+- Undecided evidence takes the least-change default (no merge, no rename, no move) and the question stays open without blocking
+- `migration/DERIVED.md` lists every derived decision, lowest confidence first — one review afterwards replaces the interviews upfront; a later `/concept-clarifier` live or async run upgrades derived answers to confirmed
+- Safe because behavior is guarded separately: the characterization replay is the green bar, so a wrong derivation costs a name or a cut, never a behavior change
+- Still human: credentials for a system that cannot be started from the repo, and accepting a deliberate behavior change
 
 ## Entry Paths
 

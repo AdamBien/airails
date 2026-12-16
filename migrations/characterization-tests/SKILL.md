@@ -39,6 +39,18 @@ HTTP mechanics are bundled; for other surfaces apply the identical record/normal
 3. Write `migration/characterization/REPORT.md`: one verdict per recording (`same` | `different` with diff excerpt | `unreachable`), plus summary counts. Every recording appears in the report — skipped is a verdict, not an omission.
 4. For repeated replays (CI, per-carving checks), generate a replay suite following the composed stack skill's system-test conventions — an `-st` module with JUnit 5 for microprofile-server targets, zunit for java-cli-app, a zero-dependency single-file Java 25 runner when no stack skill is composed.
 
+## Auto Mode
+
+When `migration/PLAN.md` carries `Mode: auto`, or `auto` is passed (`/characterization-tests record auto`), the questions in Record, Replay, and Reconcile are replaced by:
+
+- **Target** — start the system yourself, locally, from what the repo provides: compose file, container build, the build's run goal, a documented start script. The coordinates are the ones you started; the same holds for the migrated system at replay. Never take coordinates from configuration files pointing elsewhere — a host you did not start may be production.
+- **Credentials** — only those the repo ships for that local instance.
+- **Flows** — every inventoried entry point; churn hotspots from `migration/PLAN.md` first.
+- **Mutating stimuli** — allowed only when you also started the data store with resettable seed data; otherwise observe-only.
+- **Diffs** — every diff is a regression: fix the migrated system or revert the step. Auto mode never accepts a change; `accepted:` lines remain a human decision.
+
+A system that cannot be started from the repo is the one real blocker of auto mode: stop and report what is missing instead of guessing a target. Log the started target and the skipped mutating flows in `migration/DERIVED.md`: one row per derived decision — Q-id or topic, decision, evidence, confidence, skill — rows ordered lowest confidence first.
+
 ## Reconcile
 
 A diff is a question, not a verdict: behavior changed — intended?

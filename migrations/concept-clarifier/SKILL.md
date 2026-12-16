@@ -1,12 +1,12 @@
 ---
 name: concept-clarifier
-description: Resolve the open questions and hypothesis-marked glossary definitions produced by concept-extractor and bc-carver together with a human domain expert — via live interview or an async questionnaire (migration/INTERVIEW.md) — and fold confirmed answers into migration/GLOSSARY.md with provenance. Second step of a legacy-to-BCE migration; composes with concept-extractor. Invoke explicitly as /concept-clarifier in the analyzed project. Not for scoping a task or gathering requirements for a request — use clarify for that.
+description: Resolve the open questions and hypothesis-marked glossary definitions produced by concept-extractor and bc-carver together with a human domain expert — via live interview or an async questionnaire (migration/INTERVIEW.md) — or, in auto mode, derive the answers from the evidence in the code base without asking; fold the answers into migration/GLOSSARY.md with provenance that keeps confirmed and derived apart. Second step of a legacy-to-BCE migration; composes with concept-extractor. Invoke explicitly as /concept-clarifier in the analyzed project. Not for scoping a task or gathering requirements for a request — use clarify for that.
 disable-model-invocation: true
 ---
 
 # Concept Clarifier
 
-Turn the extractor's hypotheses into confirmed domain knowledge. Machines mined the candidates; only a human who knows the business can settle them. Never invent an answer — an open question folded back wrong poisons every downstream step.
+Turn the extractor's hypotheses into confirmed domain knowledge. Machines mined the candidates; only a human who knows the business can confirm them. Never invent an answer — an open question folded back wrong poisons every downstream step. Auto mode derives answers from evidence instead, and never calls them confirmed.
 
 ## Inputs
 
@@ -15,12 +15,15 @@ Build one work queue from:
 1. `migration/CONCEPTS.md` → `## Open Questions`, by Q-id.
 2. Every `migration/GLOSSARY.md` entry still carrying a `(hypothesis …)` marker.
 3. `migration/CARVING.md` → `## Open Questions`, when present — BC-assignment questions share the same Q-id space and resolve through the same flow; their answers land in `GLOSSARY.md` `## Decisions` keyed by Q-id.
+4. Every entry or decision stamped `derived:` — live and async runs only: a human answer upgrades it to `confirmed:` or overturns it.
 
 Group the queue by theme: synonym merges, homonym splits, abbreviation expansions, canonical-term and language choices, BC assignments. Do not mine the codebase — evidence shown to the expert comes verbatim from the CONCEPTS.md pointers; if evidence is missing, that is an extractor defect, not a reason to search.
 
 ## Mode Selection
 
-First ask who answers:
+`migration/PLAN.md` carries `Mode: auto`, or the skill is invoked as `/concept-clarifier auto` → derive (below); ask nothing, not even who answers.
+
+Otherwise first ask who answers:
 
 - **The person in this session** → live interview.
 - **A remote domain expert** → async questionnaire. This is the common case in real migrations.
@@ -37,6 +40,26 @@ Generate `migration/INTERVIEW.md` from [references/interview-template.md](refere
 
 On fold-back, parse each answered block; leave unanswered blocks untouched. Partial answers are normal — fold what exists.
 
+## Derive (Auto Mode)
+
+Answer the queue from evidence instead of from a person. Follow the CONCEPTS.md evidence pointers into the code base and read what they point at — schema, mappings, labels, types. No new concepts; that stays the extractor's job.
+
+| Theme | Derived answer |
+|---|---|
+| Synonym merge | Both names bind to the same table, column, or type, or one labels the other in the UI → same concept. |
+| Homonym split | One name binds to different tables or types with disjoint attributes → different concepts. |
+| Abbreviation | Expansion found in a column comment, i18n label, or mapped entity name. |
+| Canonical term | The form from the highest-ranked naming source (extractor ranking). Language: the dominant language of the code identifiers. |
+| BC assignment | The candidate with the strongest co-occurrence. |
+
+- **Confidence** — high: two or more source kinds agree; medium: one source kind; low: evidence is missing or contradicts itself.
+- **Low confidence takes the least-change default** — keep two concepts rather than merge, keep the current term, keep the package where it is — and the question stays open, unstruck. It no longer blocks; a later live or async run picks it up.
+- **Stamp** `derived: <evidence pointer>, <YYYY-MM-DD>` in place of the hypothesis marker; in `CONCEPTS.md`: `~~Q3: …~~ → derived, see GLOSSARY.md`. Never stamp `confirmed:` — that word is reserved for a named human.
+- Apply the fold-back consequences below exactly as for a confirmed answer.
+- Log in `migration/DERIVED.md`: one row per derived decision — Q-id or topic, decision, evidence, confidence, skill — rows ordered lowest confidence first. This file is the single review surface that replaces the interview.
+
+Derived answers are defaults, not ground truth: a human answer or contradicting evidence on a re-run overturns them. Behavior is guarded separately by `/characterization-tests`, so a wrong derivation costs a name or a cut, never a behavior change.
+
 ## Fold-Back Rules
 
 Every confirmed answer lands in `migration/GLOSSARY.md`:
@@ -49,6 +72,6 @@ Every confirmed answer lands in `migration/GLOSSARY.md`:
 
 ## Rules
 
-- Never answer a question yourself, however obvious — plausible self-answers are how hypotheses masquerade as facts.
+- Outside auto mode, never answer a question yourself, however obvious — plausible self-answers are how hypotheses masquerade as facts. In auto mode every answer carries its evidence and the `derived:` stamp; without evidence there is no answer, only the least-change default.
 - Unanswered and deferred questions remain open; re-runs pick them up again.
-- Record who answered, always — provenance is what separates a confirmed term from a guess with confidence.
+- Record who answered, always — provenance is what separates a confirmed term from a guess with confidence. `confirmed:` names a person, `derived:` names evidence; never mix them.
