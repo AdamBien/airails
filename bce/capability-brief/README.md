@@ -17,7 +17,7 @@ answers are recorded once.
 - An **interview** that fills the template from the author's words — only what they state; a value they did not state is asked as a proposed default, vague wording ("a few", "fast") is a gap, and contradicting passages become one question — reads back what it took from the input so a misreading is corrected before it counts, scans the repository read-only (existing package docs, the system doc's decisions and language, whether a stack is declared), reports what it found — existing capabilities and operations that overlap the request, reuse candidates, overloaded terms and name clashes — then asks one gap per question — only what a human can answer: result shape, input parts and validation, repeated requests, external failures, lifecycle end, rejected alternatives
 - A **completeness checklist** every brief passes before it is emitted: every entry stated in the input or confirmed in the interview, none inferred; no unacknowledged overlap with an existing capability and no overloaded term, every actor step named as an operation, every input with its parts, every operation with its failure cases, every supporting actor tagged as a capability or external, lifecycle and entities stated or `none`, decisions with rejected alternatives, open issues holding only unanswered questions
 - Stack-neutral — what the system promises, never how it is built; a type, transport or framework offered by the author is kept out
-- The brief is **inception input, not a source of truth** — the same status as the README seed `/sbce new` reads. Once the spec exists in the package doc, the spec is authoritative
+- The brief is **inception input, not a source of truth** — the same status as the README seed `/sbce new` reads. Once the spec exists in the package doc, the spec is authoritative; [`sbce-to-briefs`](../sbce-to-briefs) regenerates current briefs from the specs on request
 - Templates: [references/use-case-template.md](references/use-case-template.md), [references/user-story-template.md](references/user-story-template.md); each carries a filled example and states how its sections become the spec
 
 ## Composition
@@ -170,7 +170,9 @@ preference is really a business choice, it is written down under Decisions in bu
 ### After sign-off
 
 You read and approve the brief; the developers then turn it into the specification. From that
-point the specification is authoritative and the brief is not updated.
+point the specification is authoritative and the brief is not updated by hand. Where the team
+wants current briefs, the developers regenerate them from the specification
+([`sbce-to-briefs`](../sbce-to-briefs)); a change you want is a new brief.
 
 Each template ends with a filled example from an online music store — a use case for "browse and
 shop" and a user story for keyword search; the use case above adds "request leave" from everyday

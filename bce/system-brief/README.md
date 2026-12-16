@@ -18,7 +18,7 @@ recorded once.
 - **Carving guidance** in domain terms: one responsibility an actor would name, one party who decides its rules; too coarse when an "and" joins two outcomes, too fine when the line is a step of another capability, wrong when two lines cannot be described without each other
 - A **completeness checklist** every brief passes before it is emitted: every actor in a capability, every capability one word tagged `new`, `extends` or `existing` with one sentence and a named actor, no operations or inputs inside a line, no overlapping responsibilities left unresolved, capabilities in build order with a reason for the first, every shared noun defined once, invariants spanning two or more capabilities, decisions with rejected alternatives, open issues holding only unanswered questions
 - Stack-neutral and inside-neutral — why the system exists and which capabilities it needs; a capability's operations and inputs are carried forward as notes for its own brief, never written into this one
-- The brief is **inception input, not a source of truth** — the same status as a capability brief and the README seed. Once the system doc and the specs exist they are authoritative; the capability list is not kept in sync, the README projection regenerates its BC map from the package docs instead
+- The brief is **inception input, not a source of truth** — the same status as a capability brief and the README seed. Once the system doc and the specs exist they are authoritative; the capability list is not kept in sync by hand, the README projection regenerates its BC map from the package docs instead, and [`sbce-to-briefs`](../sbce-to-briefs) regenerates a current system brief on request
 - Template: [references/system-brief-template.md](references/system-brief-template.md); it carries a filled example and states how its sections become downstream artifacts
 - Standards: [references/standards.md](references/standards.md) — which established definition each section adopts, and what the skill adds on its own
 
@@ -109,7 +109,8 @@ Decisions in business terms.
 
 You read and confirm the division into areas; then each area gets its own brief, and the
 developers turn the briefs into specifications. From that point the specifications and the system
-doc are authoritative and this brief is not updated.
+doc are authoritative and this brief is not updated by hand; where the team wants a current one,
+the developers regenerate it from them ([`sbce-to-briefs`](../sbce-to-briefs)).
 
 The template ends with a filled example: an HR self-service portal carved into `leave`,
 `expenses`, `onboarding` and an existing `directory`. Read it before your first interview.

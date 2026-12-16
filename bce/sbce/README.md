@@ -31,6 +31,10 @@ install these alongside it (all ship via airails `installSkills`):
 - [`system-brief`](../system-brief) *(optional, further upstream)* — the mission, actors and the
   carving into capabilities, confirmed with the stakeholders once; each capability line feeds
   `capability-brief`, the rest seeds the system doc.
+- [`code-to-sbce`](../code-to-sbce) *(optional, reverse direction)* — proposes the spec delta for
+  code that changed first and writes it after one confirmation.
+- [`sbce-to-briefs`](../sbce-to-briefs) *(optional, projection)* — regenerates use cases and the
+  system brief from the package docs, for analysts and their tools.
 - a **stack skill** — a technology-specific *implementation* of the `bce` principles, adding
   code idioms *and* verification: [`java-cli-script`](../../java/java-cli-script)
   (single-file Boundary/Control/Entity layer grouping), [`java-cli-app`](../java-cli-app)
@@ -128,7 +132,8 @@ capability", "converge this BC to its spec"). Run the lifecycle in order:
    Reads the gap **both directions** and closes it, bounded to ≤3 passes: *spec→code* adds the
    missing boundary methods, a traceable test per EARS id, and the code to pass them; *code→spec*
    surfaces drift — an undeclared method, an orphan trace id, an `entity` type absent from the spec
-   — for you to declare or delete, never silently absorbed into the spec. Loops the stack's tests
+   — for you to declare, delete, or adopt with one confirmation through
+   [`code-to-sbce`](../code-to-sbce); never silently absorbed into the spec. Loops the stack's tests
    until green. Idempotent — re-run any time; an in-sync, green BC is a no-op.
 
 Omit the mode and the skill infers it: a BC name or a feature description with no spec yet →

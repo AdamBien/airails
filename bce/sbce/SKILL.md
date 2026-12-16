@@ -182,7 +182,7 @@ Make reality match the declared spec — the "make it so" step. Idempotent.
 3. Run the stack's test loop. Green **and** no structural gap **in either direction** → report "already converged" and go to 6.
 4. Else read the gap — both directions — and close it:
    - **spec → code** (this skill closes it): each undeclared boundary op → a `boundary` method; each untested statement id `Rn.m` → a traceable test via `/ears-tests` (it owns the test shape); then write code to pass them. Invoke `/bce` (invariants) + the stack skill (idioms).
-   - **code → spec** (surface, never auto-author): a `boundary` method with no declared op, a test tracing an id no statement carries, an `entity` type absent from `## Entities` — report each as drift and keep closing the spec → code gap; drift blocks the converged verdict, nothing else. The user decides: declare it (`/sbce new` / extend the doc) or delete the orphan. Never edit the spec to match code.
+   - **code → spec** (surface, never auto-author): a `boundary` method with no declared op, a test tracing an id no statement carries, an `entity` type absent from `## Entities` — report each as drift and keep closing the spec → code gap; drift blocks the converged verdict, nothing else. The user decides: declare it (`/sbce new` / extend the doc), adopt it from the code with one confirmation (`/code-to-sbce`), or delete the orphan. Never edit the spec to match code.
    - **other components**: closing the gap may add or change `control` or `entity` in another BC or RP — never a spec or `boundary` — and a new RP is proposed before it is created, named after the concern the BCs use it for, then gets its package doc (shape: "Spec ↔ BC mapping"). Where the system doc declares `## Components`: never add a call it forbids; a call it does not declare is reported like drift — the user declares it there or removes the call. Never edit the system doc to match code. Green covers every component's tests.
 5. Re-run. Repeat 3–5, bounded to **≤3 passes**, then surface remaining failures/drift to the user.
 6. If the README carries `sbce:generated` markers, regenerate that slice from the system doc + package docs; touch nothing outside the markers.
@@ -194,6 +194,7 @@ Green build + no structural gap or drift is the only definition of done.
 - Own the **workflow** and the **spec↔BC mapping**; delegate everything else.
 - BCE layering + naming bans (`*Impl`/`*Service`) → `/bce`. EARS→test transform and the `Rn.m` trace form → `/ears-tests`. Code idioms, placement + verification → the stack skill.
 - Never duplicate or contradict `/bce`, `/ears-tests` or the stack skill; if any conflicts with a spec, surface it, don't guess.
+- Two optional skills work on the docs this skill owns, in its formats: `/code-to-sbce` proposes the spec delta for code that changed first and writes it on confirmation; `/sbce-to-briefs` projects the package docs into briefs for analysts. Neither runs from `new` or `apply`.
 
 ## Spec format rules
 
