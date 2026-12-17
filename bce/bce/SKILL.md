@@ -9,6 +9,7 @@ description: Generic, composable architecture rules for the Boundary-Control-Ent
 - Jacobson's stereotypes classify the analysis objects of a single use case; here they are the layers of a business component and map to packages — the reading documented at bce.design
 - the unit of organization is the business component (BC): it owns one responsibility and is specification plus realization — the boundary is its specification, control and entity its realization; the boundary is always present, of control and entity only those it needs
 - a realization package (RP) is realization without specification: control and/or entity, never a boundary, because nothing outside the system calls it — only BCs and other RPs do; it follows the same layer, dependency, naming, and documentation rules; "component" below means a BC or an RP
+- specification and realization are UML's terms: a realization fulfils the contract its specification states, and callers depend on the specification alone; the idea is borrowed, not the notation — the boundary is a layer, not an interface, and neither a BC nor an RP gets an interface per class
 - dependencies point downward only: boundary may use control and entity, control may use entity; never upward
 - the direction holds across components: boundary and control may use another component's control and entity, an entity only another component's entity; a BC's boundary is never used by another component — it is the entry point from outside the system, not an inter-component API
 

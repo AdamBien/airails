@@ -5,7 +5,7 @@ An [AIrails.dev](https://airails.dev) skill defining the generic, composable [Bo
 ## Scope
 
 - Core BCE/ECB layering rules
-- Business component (BC) and realization package (RP) concepts and composition — a BC is specification plus realization, an RP realization alone
+- Business component (BC) and realization package (RP) concepts and composition — a BC is specification plus realization in UML's sense of the two terms, an RP realization alone
 - Package / directory structure
 - Cross-component relationships and refactoring signals
 - Responsibility assignment grounded in Craig Larman's GRASP: Information Expert places an operation, High Cohesion and Low Coupling judge a cut, the GRASP Controller is pinned to the boundary; Indirection, Protected Variations, and Pure Fabrication do not override the naming and no-adapter rules
