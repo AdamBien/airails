@@ -6,14 +6,18 @@ description: Generate a GitHub Actions pipeline that builds a zb (Zero Dependenc
 # zb GitHub Actions Pipeline
 
 Generate `.github/workflows/release.yml` for a zb project. The pipeline checks out the
-repo, installs Java, reads the project version, downloads the latest `zb.jar`, builds the
-project, and creates a GitHub Release with the produced JAR attached and tagged
+repo, installs Java (Amazon Corretto), reads the project version, downloads the latest
+`zb.jar`, builds the project, and creates a GitHub Release with the produced JAR attached and tagged
 `v<version>.<run_number>`.
 
 This skill produces a workflow equivalent to the reference below — only with the
 project-specific paths and names auto-detected, nothing hardcoded:
 
 ```yaml
+- uses: actions/setup-java@v6
+  with:
+    distribution: corretto
+    java-version: '25'
 - name: Build
   working-directory: <module>
   run: java -jar ../zb.jar
@@ -74,6 +78,9 @@ the build directory back up to the root:
 Default to `25` (matches the zb / Java 21+ requirement and the reference workflow). If the
 project's `.zb` or build config pins a different release/source level, use that instead.
 If unsure, ask the user; do not silently downgrade.
+
+The JDK is Amazon Corretto, installed by `actions/setup-java` with
+`distribution: corretto`. Keep that distribution unless the user asks for another.
 
 ### 6. Generate the workflow
 

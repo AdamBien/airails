@@ -9,7 +9,7 @@ A Claude skill that generates a GitHub Actions workflow for [zb](https://github.
 ```mermaid
 flowchart LR
     A[push to main /<br/>workflow_dispatch] --> B[checkout]
-    B --> C[setup-java]
+    B --> C[setup-java<br/>corretto]
     C --> D[read version.txt]
     D --> E[download latest zb.jar]
     E --> F[java -jar zb.jar]
@@ -51,6 +51,7 @@ A `version.txt` (single line, e.g. `1.0.0`) is required for the release tag. If 
 
 ## Notes
 
+- The JDK is Amazon Corretto, installed by `actions/setup-java`.
 - No secrets required — the workflow uses the built-in `GITHUB_TOKEN` with `permissions: contents: write`.
 - The pipeline always builds against the latest `zb.jar` release, so projects track zb improvements without manual bumps.
 - No caching, matrices, or test steps are added — zb projects are zero-dependency and build in seconds. Tests run via the zb post-build hook.
