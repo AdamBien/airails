@@ -17,7 +17,7 @@ recorded once.
 - An **interview** that fills the template from the stakeholders' words — only what they state; vague wording ("the usual HR stuff") is a gap, contradicting passages become one question — reads back what it took from the input, scans the repository read-only (system doc, existing package docs, README seed, declared stack), reports what it found, then **proposes the carving** with the alternative it rejected and asks for confirmation. Carving has no test oracle; the stakeholders' confirmation is the only one it gets
 - **Carving guidance** in domain terms: one responsibility an actor would name, one party who decides its rules; too coarse when an "and" joins two outcomes, too fine when the line is a step of another capability, wrong when two lines cannot be described without each other
 - A **completeness checklist** every brief passes before it is emitted: every actor in a capability, every capability one word tagged `new`, `extends` or `existing` with one sentence and a named actor, no operations or inputs inside a line, no overlapping responsibilities left unresolved, capabilities in build order with a reason for the first, every shared noun defined once, invariants spanning two or more capabilities, decisions with rejected alternatives, open issues holding only unanswered questions
-- Stack-neutral and inside-neutral — why the system exists and which capabilities it needs; a capability's operations and inputs are carried forward as notes for its own brief, never written into this one
+- Stack-neutral and inside-neutral — why the system exists and which capabilities it needs; a capability's operations and inputs are carried forward as notes for its own brief, a stated technology choice (a platform, a cloud service, a product) as a note for `/sbce new`, never written into this one
 - The brief is **inception input, not a source of truth** — the same status as a capability brief and the README seed. Once the system doc and the specs exist they are authoritative; the capability list is not kept in sync by hand, the README projection regenerates its BC map from the package docs instead, and [`sbce-to-briefs`](../sbce-to-briefs) regenerates a current system brief on request
 - Template: [references/system-brief-template.md](references/system-brief-template.md); it carries a filled example and states how its sections become downstream artifacts
 - Standards: [references/standards.md](references/standards.md) — which established definition each section adopts, and what the skill adds on its own
@@ -44,7 +44,7 @@ protocol are the skill's own; [references/standards.md](references/standards.md)
 ## Composition
 
 - [`capability-brief`](../capability-brief) consumes one capability line at a time: name and tag become `name` and `kind` — `new` or `extends`; an `existing` capability is reused as it is and gets no brief — the actor the `primary` actor, the system's external systems the `external` supporting actors, the carried notes the start of its interview
-- [`sbce`](../sbce) consumes the whole: `## Capabilities` is the proposed carving, `## System` seeds the mission and vision, `## Interactions`, `## Language` and `## Invariants` seed `## Components`, `## Ubiquitous language` and `## System invariants`, each `record:` is a confirmed `Dn`. The system doc is authored there, never here
+- [`sbce`](../sbce) consumes the whole: `## Capabilities` is the proposed carving, `## System` seeds the mission and vision, `## Interactions`, `## Language` and `## Invariants` seed `## Components`, `## Ubiquitous language` and `## System invariants`, each `record:` is a confirmed `Dn`, each carried technology choice is offered as a `Dn`. The system doc is authored there, never here
 - [`bce`](../bce) judges a cut, it does not make one: its cohesion and coupling rules decide whether a carving is legal, the stakeholders decide which carving is wanted
 - No stack skill is involved; the brief is upstream of any stack
 - The migration skills ([`migration-advisor`](../../migrations/migration-advisor), [`bc-carver`](../../migrations/bc-carver)) do the same for a legacy system from its code; this skill does it for a greenfield system from its stakeholders. Both end in the same system doc
@@ -71,7 +71,8 @@ graph LR
 
 Invoke `/system-brief new <description>` or describe the system you want to build and let the
 skill trigger. It interviews until the checklist passes, proposes the carving for your
-confirmation, and prints the filled brief followed by the carried notes per capability. Save it
+confirmation, and prints the filled brief followed by the carried notes per capability and the
+technology choices carried for `/sbce new`. Save it
 where you like (`system-brief.md` beside the repository `README.md` is the default), read it, then
 run `/capability-brief "<one-liner>"` for each capability in build order and `/sbce new` when the
 briefs exist. The pause between the steps is where the stakeholders sign off the carving before it
@@ -103,7 +104,9 @@ a value you did not state, and it never divides the system without asking you fi
 Nothing about how an area works inside — no steps, no forms, no fields — and nothing technical.
 What you say about an area's inside is kept as notes and used when that area's own brief is
 written. A technology preference that is really a business decision is written down under
-Decisions in business terms.
+Decisions in business terms. Any other technology choice you state — a cloud service, a product —
+is kept as a note for the developers, who are offered it as a recorded decision when the system
+doc is written; you are never asked for one.
 
 ### After sign-off
 
@@ -123,7 +126,7 @@ The template ends with a filled example: an HR self-service portal carved into `
 
 - `/system-brief new "we need a Kubernetes platform for the shop"`
 
-  Solution named, outcome missing: one question — what should someone be able to do once it exists — and the interview continues from the answer; the platform is kept out as stack.
+  Solution named, outcome missing: one question — what should someone be able to do once it exists — and the interview continues from the answer; the platform is kept out of the brief and carried as a note for `/sbce new`.
 
 - `/system-brief review product-requirements.md`
 

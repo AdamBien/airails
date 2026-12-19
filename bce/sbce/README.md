@@ -30,7 +30,8 @@ install these alongside it (all ship via airails `installSkills`):
   completed with the domain owner, so `new` authors the spec in one shot instead of interviewing.
 - [`system-brief`](../system-brief) *(optional, further upstream)* — the mission, actors and the
   carving into capabilities, confirmed with the stakeholders once; each capability line feeds
-  `capability-brief`, the rest seeds the system doc.
+  `capability-brief`, the rest seeds the system doc; technology choices the stakeholders stated
+  arrive as notes and are offered as `Dn`s.
 - [`code-to-sbce`](../code-to-sbce) *(optional, reverse direction)* — proposes the spec delta for
   code that changed first and writes it after one confirmation.
 - [`sbce-to-briefs`](../sbce-to-briefs) *(optional, projection)* — regenerates use cases and the

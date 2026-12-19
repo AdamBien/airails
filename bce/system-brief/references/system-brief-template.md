@@ -4,7 +4,9 @@ one-shot input to `/capability-brief` and the mission, language and decisions se
 doc. Fill every section; a blank one becomes a question downstream, once per capability. Describe
 why the system exists and which capabilities it needs, never how any capability works or how the
 system is built: no operations, inputs, screens, types, transports, frameworks or file names. The
-stack is not captured here — if none is declared in the repository, say so under Open issues.
+stack is not captured here — if none is declared in the repository, say so under Open issues. A
+technology choice the stakeholders state goes into the notes for `/sbce new` after the brief,
+never into a section.
 
 How the sections become downstream artifacts:
 System           -> the system doc's title, `>` mission line and `## Vision`

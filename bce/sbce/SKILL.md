@@ -87,7 +87,9 @@ source of truth**. Author from `references/readme-template.md`. Two slices, hand
 
 Both modes need the composed stack skill and the package base before touching a file. Resolve in
 order: the system doc's `Stack` line if present, else `AGENTS.md`/`README`, else ask once (a brief
-may have parked "stack not declared" under `## Open issues`) and record the answer as the system
+may have parked "stack not declared" under `## Open issues`; where a system brief's notes for
+`/sbce new` name a stack, propose the matching stack skill instead of asking open) and record the
+answer as the system
 doc's `Stack` line — creating a minimal system doc (title, mission, `Stack`) if none exists — so no
 later run re-asks. Read the system doc's `## Decisions`
 if present — never propose or implement an alternative a `Dn` records as rejected. The stack skill
@@ -137,7 +139,12 @@ replaces the carving confirmation below, each line tagged `new`, `extends` or `e
 vision, `## Success measures` is its rationale); `## Interactions`, `## Language` and
 `## Invariants` seed `## Components`, `## Ubiquitous language` and `## System invariants` —
 invariants arrive in domain terms and are authored here as EARS `Sn` statements; each `record:`
-under `## Decisions` is a confirmed `Dn`. The system brief carries no capability's inside, so each
+under `## Decisions` is a confirmed `Dn`. A "notes for `/sbce new`" block after the brief holds
+technology choices the stakeholders stated — a platform, a cloud service, a product. They are
+stated, not confirmed: offer each as a `Dn` in the system doc, or in the one BC's doc it concerns,
+asking once for the rejected alternative where the note names none; a choice with no alternative
+is a standing rule for the README's `## Conventions`, which the user maintains — say so, never
+write it. The system brief carries no capability's inside, so each
 `new` or `extends` capability still needs its clarify loop: prefer the capability briefs the system
 brief hands off to, and run the feature-description interview only for one without. Like every
 brief it is inception input, not a source of truth.
@@ -157,7 +164,7 @@ brief it is inception input, not a source of truth.
 3. **Confirm the carving before any write** — decomposition has no test oracle, so the human approves the BC set (a brief's `## Capability` / `## Capabilities` is that approval).
 4. Realise each entry via the BC-name steps: **new** → fresh doc + dirs; **extend-existing** → add ops / requirements to its **single** existing doc, never a second spec.
 5. If the carving introduces cross-BC wiring (a call, a shared noun, a system invariant), record it in the system doc — user-confirmed.
-6. A carving or stack choice the user confirmed **against** a proposed alternative is a decision — offer to record it as a `Dn`; never record one silently (a brief's `record:` lines are already confirmed).
+6. A carving or stack choice the user confirmed **against** a proposed alternative is a decision — offer to record it as a `Dn`; never record one silently (a brief's `record:` lines are already confirmed; a system brief's notes for `/sbce new` are not).
 
 **README seed** (`/sbce new`, no argument):
 

@@ -14,7 +14,9 @@ The brief is stack-neutral: why the system exists and which capabilities it need
 capability works or how the system is built. No operations, inputs, screens, types, transports,
 frameworks, or file names. A capability's inside belongs to its own brief; the stack belongs to the
 stack skill. A system brief that names either binds the carving to a solution before the
-capabilities exist.
+capabilities exist. What the stakeholders say about either is not lost: it is carried forward as
+notes after the brief, a capability's inside for `/capability-brief`, a technology choice for
+`/sbce new`.
 
 ## Standards behind the sections
 
@@ -61,7 +63,7 @@ question, never a reason to refuse.
 
 | Input | Response |
 |---|---|
-| names only a solution — "we need a platform", "a portal with single sign-on", "a Kubernetes-based backend" | ask what someone should be able to do once it exists; continue from the answer |
+| names only a solution — "we need a platform", "a portal with single sign-on", "a Kubernetes-based backend" | ask what someone should be able to do once it exists; continue from the answer; the named technology is a note for `/sbce new` |
 | describes one capability — one actor reaching one goal, one responsibility | say it is one capability and hand it to `/capability-brief`; a one-capability system needs no system brief, exactly as a one-BC system needs no system doc |
 | describes a bug, a refactoring, a migration of a running system, or a technical task | say it is not a system to carve, and stop; for a legacy system point to `/migration-advisor`, which recovers capabilities from code rather than from stakeholders |
 
@@ -87,7 +89,7 @@ only what the text states, read it back, and let the stakeholders draw the lines
 9. **Answer yourself what is derivable**: capability names (one lowercase noun from the responsibility), the section a fact belongs to, the ordering of sections, which nouns appear in more than one line and so need a definition.
 10. **Loop.** Each answer can expose the next gap; re-run the checklist after every round. Stop when it passes.
 11. **Park, never guess.** A question the stakeholders cannot or will not answer goes under `## Open issues` in their words. That section is the only thing downstream will ask about the system, so it must hold every unanswered question and no answered one.
-12. **Refuse the inside and the how.** If a stakeholder offers an operation, an input, a screen, a type, a transport, a framework or a product, keep it out of the brief. An operation or input is a note for that capability's brief — say so and carry it forward when `/capability-brief` runs. A technology choice that is really a business decision made against alternatives is recorded in domain terms under `## Decisions`; otherwise drop it and say so.
+12. **Refuse the inside and the how.** If a stakeholder offers an operation, an input, a screen, a type, a transport, a framework or a product, keep it out of the brief. An operation or input is a note for that capability's brief — say so and carry it forward when `/capability-brief` runs. A technology choice that is really a business decision made against alternatives is recorded in domain terms under `## Decisions`. Any other technology choice — a platform, a cloud service, a product, a framework — is a note for `/sbce new`: say so and carry it forward in the stakeholders' words, with the reason and the rejected alternative where they stated one. Never ask for a technology choice or for its alternative; the interview is not a stack interview.
 
 ## Completeness checklist
 
@@ -119,14 +121,14 @@ once per capability.
 
 - Emit the filled body exactly in the template's section order ([references/system-brief-template.md](references/system-brief-template.md)), header comment removed, ending with the hand-off: one `/capability-brief "<capability line>"` per `new` or `extends` capability, in build order, then `/sbce new`; `existing` capabilities get no line, they are already specified. Say that the brief is read and signed off between the two steps — the pause is where the stakeholders confirm the carving before it becomes packages.
 - Print it in the reply. Write it to a file only when asked, where the author says; a sensible default is `system-brief.md` beside the repository `README.md`. The brief's prose may also be pasted into the README outside the `sbce:generated` markers, where it is the inception seed `/sbce new` with no argument reads.
-- Carry notes forward. Operations, inputs and rules a stakeholder mentioned for one capability are not lost: list them after the brief as "notes for `/capability-brief <name>`", one block per capability, so the capability interview starts from them. They are not part of the brief and are not checked by its checklist.
+- Carry notes forward. Operations, inputs and rules a stakeholder mentioned for one capability are not lost: list them after the brief as "notes for `/capability-brief <name>`", one block per capability, so the capability interview starts from them. Technology choices the stakeholders stated follow in one block, "notes for `/sbce new`": one line per choice, with its reason and rejected alternative where stated; omit the block when there are none. Notes are not part of the brief and are not checked by its checklist; when the brief is written to a file, they go below it in the same file.
 - The brief is **inception input, not a source of truth** — the same status as a capability brief and the README seed. Once the system doc and the specs exist, they are authoritative and this skill never updates the brief; a hand-maintained capability list drifts, which is why the sbce README projection regenerates its BC map from the package docs instead, and why `/sbce-to-briefs` regenerates a current system brief from the docs for a project that wants one.
 
 ## Composition
 
 - `/capability-brief` consumes one capability line at a time: the line's name becomes `name`, its tag `kind` — `new` stays `new`, `extends` becomes `kind: extends <name>`, `existing` is never handed off — its actor the `primary` actor, the system's external systems the `external` supporting actors, the carried notes the start of its interview. The system brief never contains a capability's main scenario, inputs, extensions or acceptance criteria.
-- `/sbce new` consumes the whole: `## Capabilities` is the proposed carving, confirmed by the stakeholders' sign-off; `## System` seeds the system doc's mission and vision; `## Interactions`, `## Language` and `## Invariants` seed its `## Components`, `## Ubiquitous language` and `## System invariants`; each `record:` is a confirmed `Dn`. The system doc is authored there, never here.
+- `/sbce new` consumes the whole: `## Capabilities` is the proposed carving, confirmed by the stakeholders' sign-off; `## System` seeds the system doc's mission and vision; `## Interactions`, `## Language` and `## Invariants` seed its `## Components`, `## Ubiquitous language` and `## System invariants`; each `record:` is a confirmed `Dn`; each line of the notes for `/sbce new` is a stated technology choice it offers as a `Dn`, never a confirmed one. The system doc is authored there, never here.
 - [references/standards.md](references/standards.md) names the standard each section adopts and what the skill adds on its own; when a stakeholder asks why a section exists or where a definition comes from, answer from it in plain words.
 - `/bce` is the judge of a cut, not its source: its cohesion and coupling rules decide whether a carving is legal; the stakeholders decide which carving is wanted. When a proposed cut would violate `/bce` — a capability that is only a layer, or two capabilities that would share every entity — say so and propose another.
-- The stack skill is not consulted — the system brief is upstream of any stack; the only stack-related act is the declaration check in the interview.
+- The stack skill is not consulted — the system brief is upstream of any stack; the only stack-related acts are the declaration check in the interview and carrying stated technology choices forward as notes.
 - `/migration-advisor` and `/bc-carver` do the equivalent for a legacy system from its code; this skill does it for a greenfield system from its stakeholders. The two meet in the same system doc. A brief written for the target of a migration is their intent source in auto mode: the vision picks the entry path and breaks ties, the capabilities are the cut, the language the canonical terms.
