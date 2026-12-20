@@ -1,10 +1,11 @@
 # Migrations
 
-Skills for migrating legacy, overengineered enterprise systems — Java or web — onto a modern stack. Three entry paths (see below): rehost the system unchanged, replatform it by simplifying in place, or rearchitect it toward BCE by recovering the domain vocabulary from the system's names and carving business components. Every step is bracketed by recorded behavior; the analysis steps produce documentation for human review before any code changes.
+Skills for migrating legacy, overengineered enterprise systems — Java or web — onto a modern stack. Three entry paths (see below): rehost the system unchanged, replatform it by simplifying in place, or rearchitect it toward BCE by recovering the domain vocabulary from the system's names and carving business components. Every step is bracketed by recorded behavior; the analysis steps produce documentation for human review before any code changes — or, in [auto mode](#auto-mode), derive their answers from the code base and a system brief and collect them for one review afterwards.
 
 ```mermaid
 graph TD
     Legacy([Legacy System]) --> Advisor([migration-advisor])
+    Brief([system brief]) -.->|auto mode| Advisor
     Advisor -->|PLAN.md| Extractor([concept-extractor])
     Advisor -.->|rehost/replatform| Lift([1:1 lift — planned])
     Lift -.-> Extractor
@@ -19,11 +20,14 @@ graph TD
     Lift -.-> Simplifier([simplifier])
     Simplifier -.->|replay per pass| Charact
     Simplifier -.-> Extractor
+    Clarifier -.->|DERIVED.md| Review([review afterwards — auto mode])
+    Carver -.->|DERIVED.md| Review
+    Charact -.->|DERIVED.md| Review
 
     classDef bc fill:#dae8fc,stroke:#6c8ebf,color:#000
     classDef ext fill:#fff2cc,stroke:#d6b656,color:#000,stroke-dasharray:5 5
     class Advisor,Extractor,Clarifier,Carver,Annotator,Charact,Simplifier bc
-    class Legacy,Lift,SBCE ext
+    class Legacy,Lift,SBCE,Brief,Review ext
 ```
 
 ## Skills
@@ -45,22 +49,30 @@ graph TD
 
 ## Auto Mode
 
-Most migrations share one goal: simplify, then port to a given target architecture. For these the questions can be derived from the code base instead of asked. `/migration-advisor auto [<target>]` skips the interview and writes `Mode: auto` into `migration/PLAN.md`; every downstream skill reads that line and derives instead of asks.
+Most migrations share one goal: simplify, then port to a given target architecture. For these the questions can be derived from the code base instead of asked.
+
+- `/migration-advisor auto [<target>]` skips the interview and writes `Mode: auto` and `Brief: <path>` (or `Brief: none`) into `migration/PLAN.md`; every downstream skill reads both lines and derives instead of asks
+- A single step runs in auto mode with the `auto` argument: `/concept-clarifier auto`, `/bc-carver auto`, `/characterization-tests record auto`
+- Deleting the `Mode:` line returns the pipeline to interviews
 
 | Skill | Instead of asking |
 |---|---|
-| migration-advisor | Goal from the argument or the brief's mission and vision, the rest from repo and git signals; listed under `## Assumptions` in the plan |
-| concept-clarifier | Canonical terms, merges, and splits from the brief's language and decisions; abbreviations and legacy facts from the evidence pointers |
-| bc-carver | The brief's capabilities are the cut; otherwise ambiguous assignments follow the strongest coupling; marked `derived, unconfirmed` |
-| characterization-tests | Starts the system locally from the repo; the brief's capabilities order the flows; every diff is a regression |
-| simplifier | A red replay reverts the pass |
+| migration-advisor | Goal from the argument, else the brief's mission and vision, else full BCE on the stack skill matching the legacy platform; keep-running from liveness signals, deadline from the brief or the platform end-of-life in the build files, no domain expert assumed; listed under `## Assumptions` in the plan |
+| concept-clarifier | Canonical terms, merges, splits, and BC assignments from the brief's language, capabilities, and decisions; abbreviations and legacy facts from the evidence pointers |
+| bc-carver | The brief's capabilities are the cut, its interactions the expected `uses`, its out-of-scope lines go to `## Unmapped`; without a brief, ambiguous assignments follow the strongest co-occurrence; the cut is marked `Status: derived, unconfirmed` |
+| characterization-tests | Starts the system locally from the repo, never a host named in configuration; the brief's capabilities order the flows; mutating stimuli only against a data store it started with resettable seed data; every diff is a regression |
+| simplifier | A red replay reverts the pass, logs it as `reverted`, and continues with the next one |
+
+concept-extractor and concept-annotator ask nothing in either mode; they carry the stamps through — the extractor keeps `derived:` entries as defaults, the annotator never annotates a derived term as confirmed.
 
 - Two sources: a [system brief](../bce/system-brief/) says what the target system is for, the code says what the legacy system is — the brief wins on intent, and its vision breaks the ties neither decides; without a brief, auto mode runs on code alone
+- The advisor looks for the brief as a path argument, `system-brief.md` beside the README, an sbce system doc, or the README's inception prose; the vision also decides the entry path — replatform is terminal when the current structure can deliver it, rearchitect otherwise
+- Brief and code contradict → the brief's reading applies with low confidence and the question stays open
 - Derived answers are stamped `derived: <evidence>, <date>`, never `confirmed: <name>` — re-runs keep confirmed entries as ground truth and re-open derived ones on contradicting evidence
-- Undecided evidence takes the least-change default (no merge, no rename, no move) and the question stays open without blocking
-- `migration/DERIVED.md` lists every derived decision, lowest confidence first — one review afterwards replaces the interviews upfront; a later `/concept-clarifier` live or async run upgrades derived answers to confirmed
+- Undecided evidence takes the least-change default (no merge, no rename, no move, no class-level split) and the question stays open without blocking
+- `migration/DERIVED.md` lists every derived decision — Q-id or topic, decision, evidence, confidence, skill — lowest confidence first; one review afterwards replaces the interviews upfront, with the git bus-factor names as suggested reviewers; a later `/concept-clarifier` live or async run upgrades derived answers to confirmed or overturns them
 - Safe because behavior is guarded separately: the characterization replay is the green bar, so a wrong derivation costs a name or a cut, never a behavior change
-- Still human: credentials for a system that cannot be started from the repo, and accepting a deliberate behavior change
+- Still human: a system that cannot be started from the repo — auto mode stops and reports what is missing — and accepting a deliberate behavior change
 
 ## Entry Paths
 
