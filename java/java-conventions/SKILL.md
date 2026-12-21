@@ -78,7 +78,8 @@ description: Generic, composable Java 25 code conventions that apply across all 
 
 ## Code Style
 
-- KISS and YAGNI — implement the simplest solution that works; ask before adding optional features, extension points, or abstractions
+- KISS and YAGNI — implement the simplest solution that works; ask before adding an optional feature
+- regenerate, don't extend: no extension point, optional parameter, flag, configuration option, or abstraction for a case no requirement states; when a requirement changes, rewrite the code to state the new behavior instead of adding a parameter, flag, or hook that serves the old and the new — rewriting is cheaper than carrying an unused variation point
 - prefer multiple simpler lines to one complex line
 - use text blocks (`"""`) for all multiline string content (JSON, SQL, HTML, help/usage text, templates) — never `+`-concatenation or embedded `\n` escapes
 - prefer `String.formatted()` (instance) over `String.format(...)` (static) for readability at the call site

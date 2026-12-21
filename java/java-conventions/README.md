@@ -28,7 +28,7 @@ Composed skills always specialize, never contradict. When silent, `java-conventi
 | **Naming** | No `*Impl` / `*Service` / `*Manager` / `*Control`; no `get` prefix; protocol suffixes reserved for actual role |
 | **Methods** | Short and cohesive, no multi-statement lambdas, method references over lambdas, named predicates over inline booleans |
 | **Streams** | `Stream` over `for`, terminal operations that return values, `.toList()`, `List.of` / `Set.of` / `Map.of`, never `null` collections |
-| **Style** | KISS / YAGNI, text blocks, `String.formatted()`, try-with-resources, guard clauses, enums over strings |
+| **Style** | KISS / YAGNI, regenerate instead of extend, text blocks, `String.formatted()`, try-with-resources, guard clauses, enums over strings |
 | **Exceptions** | Unchecked preferred, specific subclasses only, never swallow silently |
 | **Comments** | Default to none; only the *why*, never the *what* |
 
