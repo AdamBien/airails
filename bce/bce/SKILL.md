@@ -55,6 +55,9 @@ description: Generic, composable architecture rules for the Boundary-Control-Ent
 ## Naming
 
 - name packages, classes, modules, and files after their responsibilities, never after technical concerns
+- every identifier uses the project's own term for the concept — operations, parameters, fields, constants, and tests, not only components and types; the term comes from the project's package docs, specs, and user-facing wording, never from general knowledge of the domain
+- one concept has one name everywhere — spec, package doc, code, and tests; never a synonym for variety, and no abbreviation the project does not use
+- no placeholder names where a domain term exists: `data`, `info`, `item`, `result`, `value`, `process`, `handle`, `execute`
 - no generic or technical component names, BC or RP: `util`, `common`, `model`, `dto`, `services`, `helpers`, `api`, `impl`, `core`, `app`, `base`, `shared`, `domain`, `data`, `logic`; a shared concern becomes an RP only under the name the BCs use for it (e.g. `pricing`, not `common`) — an RP is never the home for what is left over
 - no activity suffixes on component names (`-management`, `-processing`, `-handling`, `-service`): name the component after the thing managed (e.g. `orders`, not `order-management`)
 - no meaningless suffixes: `*Impl`, `*Service`, `*Manager`, `*Creator`, `*Control`
