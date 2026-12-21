@@ -50,6 +50,7 @@ description: Generic, composable architecture rules for the Boundary-Control-Ent
 ## Entity Layer
 
 - domain objects that hold state and the behavior on that state; never anemic data holders — unlike the transaction-script style, where entities are getters and setters and their logic sits in services
+- a state change is an operation named after the domain action — `order.cancel()`, never `order.setStatus(CANCELLED)`; no setters, and no caller assembles a transition from field writes
 - model enumerable value objects as enums or the language's closed-set equivalent
 
 ## Naming
