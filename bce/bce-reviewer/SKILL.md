@@ -13,7 +13,7 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 - the composed stack skill supplies the stack layer rules (e.g. "JAX-RS resources are boundary classes") and what counts as an external entry point; what it explicitly allows is not a finding
 - dependencies are read from the source as the stack expresses them: Java `import`, ES module `import … from`, fully qualified references, and same-package types, which Java uses by simple name without an `import`
 - the package doc is the file the stack skill names for a BC's responsibility — `package-info.java` in Java, `package-info.md` in web; an SBCE spec lives in it
-- domain vocabulary comes from the project itself — the package doc, REST paths or routes, UI labels, test names, `GLOSSARY.md` — never from model knowledge of the domain; a BC name without a contradicting project source is not a finding
+- domain vocabulary comes from the project itself — the package doc, REST paths or routes, UI labels, test names, `GLOSSARY.md` — never from model knowledge of the domain; a name without a contradicting project source is not a finding
 - fixing belongs to the stack skill or `/sbce apply`
 
 ## Modes
@@ -28,7 +28,7 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 Both modes build the same BC map first, always from the project's top-level package — `path` narrows what is reported, never where the map starts: direct children of the top-level package are components — a BC when it has a `boundary` layer, otherwise a realization package (RP, `/bce`); the checks below say BC for both kinds unless one names the RP; record each component's layers, the cross-BC dependency edges, and per BC two counts — internal references (both files in the BC) and outgoing cross-BC references (the target file in another BC). A reference is a directed pair of files, one using the other by `import`, fully qualified name, or same-package simple name: it counts once however often the use occurs and whatever the target's layer, and A→B and B→A are two references. Files in the top-level package belong to no BC; references to or from them count in neither.
 
 - `full` reports every finding in the map; with `path`, every finding located below it
-- `diff` reports only findings the change creates or worsens: new, moved, renamed, or deleted packages and files, added imports, added public control methods, added classes. Carving checks that count references use the full map as context and are reported only when the change added or removed a reference they count. Pre-existing findings in touched files collapse to one trailing line.
+- `diff` reports only findings the change creates or worsens: new, moved, renamed, or deleted packages and files, added imports, added public control methods, added classes, added or renamed operations and fields. Carving checks that count references use the full map as context and are reported only when the change added or removed a reference they count. Pre-existing findings in touched files collapse to one trailing line.
 
 ## Checks
 
@@ -66,6 +66,11 @@ Naming, classes:
 - meaningless suffix: `*Impl`, `*Service`, `*Manager`, `*Creator`; any name with a `Control` suffix — a type that is the layer itself (`interface Control` in `java-cli-script`) is not a finding
 - pattern suffix (`Resource`, `Factory`, `Builder`) on an element not fulfilling that role
 
+Naming, members — operations visible outside their type, their parameters, and entity fields; locals and private members are not reviewed:
+- name contradicted by the project's own vocabulary in at least two sources, as a synonym or an abbreviation of the project's term → `?` rename to the project's term
+- placeholder name (`data`, `info`, `item`, `result`, `value`, `process`, `handle`, `execute`) where the project's vocabulary has a term for the concept → `?` rename to that term
+- one concept under two names across components (`customer` in one, `client` in another) → `?` one line for the set, the project's term
+
 ## Output
 
 Terminal only; no report file.
@@ -80,9 +85,9 @@ pre-existing: 3 (run full)
 - header: mode, baseline or path, file count (diff) or BC count (full), finding count
 - one line per finding: severity, category (`carving|layer|naming`), location, defect → fix; ~100 characters max
 - severity: `✗` rule violation, `?` judgment call, as marked in Checks
-- location: path below the top-level package without file extension, a directory for a package; `:line` appended when the defect is one reference
+- location: path below the top-level package without file extension, a directory for a package, `Type.member` for a member; `:line` appended when the defect is one reference
 - fix: one, chosen from the alternatives a check offers
-- order: carving, layer, naming (BCs before classes) — carving errors make layer findings moot
+- order: carving, layer, naming (BCs, then classes, then members) — carving errors make layer findings moot
 - `full` adds, after the header, one BC map line, `+` joining several targets: `BCs: billing→orders+customers, orders→customers, customers`
 - `full` adds one cohesion line, per BC `internal/cross-BC` references, `?` marking a BC with a ratio or folder finding: `cohesion: orders 14/3 · customers 9/1 · billing 2/7 ?`
 - `full` with `path`: BC count, map line, and cohesion line cover only the BCs `path` contains or lies in; edge targets outside them are still named
