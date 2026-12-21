@@ -44,6 +44,7 @@ description: Generic, composable Java 25 code conventions that apply across all 
 - in utility interfaces, prefer `static` over `default` methods
 - avoid anonymous inner classes — extract them into named, testable top-level classes instead of instantiating an interface inline
 - use records by default for value types and data carriers
+- a value with an invariant, a unit, or behavior of its own is a record that guards it in the compact constructor — `Iban`, `Money`, not `String`, `BigDecimal`; never wrap a value that has none of the three
 - use sealed interfaces or sealed classes for closed type hierarchies (pairs well with pattern matching)
 - prefer factory methods (static `of`, `from`, etc.) in records over passing `null` to constructors
 - prefer composition over inheritance
@@ -89,7 +90,8 @@ description: Generic, composable Java 25 code conventions that apply across all 
 - prefer try-with-resources over manual `.close()` on any `AutoCloseable`
 - extract repeated string literals into named constants — define once, change once
 - prefer character literals and named constants over raw numeric literals — write `'\n'` not `10`, define `int ESC = '\033'` instead of inlining `27`
-- inline single-use variables — if assigned and used only once on the next line, pass the expression directly; name an intermediate only when a nested method chain becomes hard to read
+- name a business value after the rule it states and give it the type that carries its unit — `PAYMENT_TERM = Duration.ofDays(30)`, never an inlined `30` or `int DAYS = 30`
+- inline single-use variables — if assigned and used only once on the next line, pass the expression directly; name an intermediate only when a nested method chain becomes hard to read, or when the name states a domain concept the expression does not (`netPrice`)
 - bind behavior to data with functional fields — store a `Runnable`, `Consumer`, or lambda in a record instead of switching on type externally
 - separate side effects from conditions — do the work first, then branch on the result; keep the `if` a pure decision
 - use guard clauses (early returns) over deeply nested `if`/`else`
@@ -113,6 +115,7 @@ description: Generic, composable Java 25 code conventions that apply across all 
 
 - use AssertJ assertions instead of JUnit assertions
 - unit test methods must not start with `test` or `should`
+- name a test after the rule it verifies, in the project's terms — `overdueInvoiceAccruesInterest`, not `calculateWithFlag`
 - every test must be able to fail for a plausible bug no other test would catch — delete tests that only re-verify what another test already covers, and do not test what cannot fail (enums, records, getters/setters, pure delegation)
 - express variations of the same behavior (inputs, boundaries, edge cases) as one parameterized test, not as separate methods
 - assert the exact expected value or state (`isEqualTo`, `containsExactly`); `isNotNull`, `isNotEmpty`, `startsWith`, or "no exception thrown" alone do not verify behavior
