@@ -9,6 +9,7 @@ An [AIrails.dev](https://airails.dev) skill defining the generic, composable [Bo
 - Package / directory structure
 - Cross-component relationships and refactoring signals
 - Responsibility assignment grounded in Craig Larman's GRASP: Information Expert places an operation, High Cohesion and Low Coupling judge a cut, the GRASP Controller is pinned to the boundary; Indirection, Protected Variations, and Pure Fabrication do not override the naming and no-adapter rules
+- Regenerate, don't extend: no variation point for a case no requirement states; a changed requirement rewrites the realization, while the boundary's contract, persisted data, and published formats change deliberately
 - Naming conventions for BCs and classes, including the list of forbidden generic BC names (`util`, `common`, `core`, …)
 
 Technology-neutral. No language, framework, build, testing, persistence, or protocol rules — those come from composed skills.

@@ -3,9 +3,11 @@ name: bce
 description: Generic, composable architecture rules for the Boundary-Control-Entity (BCE/ECB) pattern — business components, layer responsibilities, package structure, and cross-component relationships. Technology-neutral; meant to be composed with language- or framework-specific skills (e.g. microprofile-server, web-components, aws-cdk, java-cli-app). Use when creating, generating, scaffolding, writing, or reviewing code organized as business components with boundary/control/entity layers. Triggers on "BCE", "ECB", "Boundary-Control-Entity", "business component", "realization package", "BC layout", "BC structure", "boundary layer", "control layer", "entity layer", or requests to organize, package, refactor, or review code along BCE lines.
 ---
 
-## Principle
+## Principles
 
 - every package, type, identifier, and line carries either domain meaning or mechanics the stack cannot do without; whatever carries neither is removed or renamed — the rules below are instances of this principle, and it decides the cases they do not list
+- regenerate, don't extend: a realization states the requirements it has and nothing else — no extension point, optional parameter, flag, or configuration option for a case no requirement states; when a requirement changes, the realization is rewritten to state the new behavior, never generalized to serve the old and the new side by side — unlike design for extension, where variation points are paid for before the change; an agent rewrites a realization faster than an unused variation point is read, tested, and maintained
+- the rewrite stops at what the system does not own alone: the boundary's contract, persisted data, and published formats change deliberately, never as a side effect, and the composed skill's tests pin the behavior a rewrite has to keep; variation a requirement states — per tenant, per deployment — is a requirement, not an extension point
 
 ## Pattern
 
