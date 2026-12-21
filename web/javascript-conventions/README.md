@@ -46,6 +46,7 @@ Widely-known features can still be Limited — top-level `await` is, which is pr
 | **Errors** | `Error` with `cause`, `catch { }` for unused bindings, never swallow, always check `response.ok` |
 | **Types** | JSDoc `@param` / `@returns` / `@typedef` — no TypeScript, no JSX |
 | **Platform** | `URL`, `Intl`, `fetch`, `structuredClone` over lodash, moment, date-fns, axios |
+| **Style** | KISS / YAGNI, regenerate instead of extend, named constants, no dead code |
 
 ## Scope
 
