@@ -201,8 +201,9 @@ Statuses from the 2026-07-08 snapshot, with the date each became Widely Availabl
 
 - KISS and YAGNI — implement the simplest solution that works; never add extension points on speculation
 - prefer several simple lines over one dense chain; name an intermediate value when a chain stops reading as intent
-- inline single-use variables assigned and consumed on the next line
+- inline single-use variables assigned and consumed on the next line — unless the name states a domain concept the expression does not (`netPrice`)
 - extract repeated string literals into named constants — define once, change once
+- name a business value after the rule it states, with its unit where the type carries none — `PAYMENT_TERM_DAYS = 30`, never an inlined `30`
 - separate side effects from conditions — do the work, then branch on the result
 - terminate statements with semicolons; indent with 4 spaces
 - no dead code, no commented-out code, no leftover `console.log` — `console.error` only for genuine failures
@@ -210,6 +211,7 @@ Statuses from the 2026-07-08 snapshot, with the date each became Widely Availabl
 ## Testing
 
 - test user-visible behavior through the public surface, never internals
+- name a test after the rule it verifies, in the project's terms — "an overdue invoice accrues interest", not "calculate with flag"
 - every test must be able to fail for a plausible bug no other test would catch — delete tests that only re-verify what another test already covers
 - no tests for code that cannot fail (constants, plain data objects, pure delegation)
 - express variations of the same behavior (inputs, boundaries, edge cases) as one table-driven test, not as separate tests
