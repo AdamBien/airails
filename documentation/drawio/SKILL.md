@@ -33,6 +33,8 @@ Generate valid draw.io XML and save as `<name>.drawio` using the Write tool.
 | Boundary layer | rounded rectangle | `#d5e8d4` (light green) | `#82b366` |
 | Control layer | rounded rectangle | `#e1d5e7` (light purple) | `#9673a6` |
 | Entity layer | rounded rectangle | `#fff2cc` (light yellow) | `#d6b656` |
+| Layer with its members shown | container, layer name as title, no icon | the layer's fill | the layer's border |
+| Layer member | rounded rectangle | `#ffffff` (white) | its layer's border |
 
 ## Color Palette
 
@@ -57,7 +59,7 @@ Color them by adding `fillColor=#ffffff;strokeColor=<layer-border>;`. Typical ic
 
 - visualize only high-level concepts and modules
 - show dependencies between components as directed arrows
-- omit implementation details, classes, and methods
+- omit implementation details, classes, and methods; the layer members a caller names as nodes are the one exception, drawn by name only
 - group related components visually
 - limit diagram to essential relationships
 
@@ -68,6 +70,7 @@ Color them by adding `fillColor=#ffffff;strokeColor=<layer-border>;`. Typical ic
 - avoid crossing lines where possible
 - never route an edge through a node or along another edge — move the target into its own row or column, or pin the exit and entry points
 - with layers shown: stack a component's layers top to bottom, place components left to right, and put the two ends of a cross-component edge in the same row; the container of an RP is rounded like a BC's — its missing boundary tells it apart
+- with layer members shown: stack the layer containers top to bottom inside the component, place a layer's members left to right, put a member in the column of the member that uses it, and a used component or external node in the row of the member that uses it
 - use container shapes (`container=1;`) for subsystem grouping
 - default node size: `width=160;height=60;`
 

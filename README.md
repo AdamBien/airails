@@ -179,7 +179,7 @@ Migrate legacy, overengineered enterprise systems — Java or web — onto a mod
 
 ### Documentation
 
-- [**bce-diagrams**](documentation/bce-diagrams) — High-level overview diagrams and text outlines showing interactions between business components, subsystems, and services
+- [**bce-diagrams**](documentation/bce-diagrams) — High-level overview diagrams and text outlines showing interactions between business components, subsystems, and services, down to the members inside one component or single-file script
 - [**bce-evolution**](documentation/bce-evolution) — Animated timeline of how the business components and their dependencies evolved over the git history, with a bundled single-file scanner
 - [**drawio**](documentation/drawio) — Draw.io overview diagrams with BCE shape mapping and consistent visual style
 - [**mermaid**](documentation/mermaid) — Mermaid overview diagrams for architecture and component visualization

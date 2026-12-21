@@ -14,7 +14,7 @@ description: Generate Mermaid overview diagrams for architecture and component v
 - node IDs are global — identical IDs merge into one node; prefix a layer node's ID with its BC: `OrdersBoundary`, `PaymentsControl`
 - use `-->` for dependencies, `-.->` for optional/async dependencies
 - label arrows only when ambiguous: `Gateway -->|routes| Service`
-- visualize only high-level concepts — omit classes, methods, implementation details
+- visualize only high-level concepts — omit classes, methods, implementation details; the layer members a caller names as nodes are the one exception, drawn by name only
 - use subgraphs for logical grouping (subsystems)
 - write diagram into the target file (e.g. README.md) when context is clear
 
@@ -30,6 +30,8 @@ description: Generate Mermaid overview diagrams for architecture and component v
 | Boundary layer | `OrdersBoundary([Boundary])` | `boundary` |
 | Control layer | `OrdersControl([Control])` | `control` |
 | Entity layer | `OrdersEntity([Entity])` | `entity` |
+| Layer with its members shown | `subgraph OrdersControl[Control]` inside the component's subgraph | none |
+| Layer member | `Checkout([Checkout])` | its layer's: `boundary`, `control`, `entity` |
 
 ## Style Classes
 

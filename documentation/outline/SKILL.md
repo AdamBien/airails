@@ -22,7 +22,7 @@ Outline $ARGUMENTS as a nested Markdown list: one line per node, stating its res
 - a nested node is referenced from another line as `<parent>.<name>`: `Payments.control`
 - every dependency target has its own line; a target with nothing to add is a name-only line
 - order: nodes along the main flow, external nodes last
-- state only high-level concepts — omit classes, methods, fields, implementation details
+- state only high-level concepts — omit classes, methods, fields, implementation details; the layer members a caller names as nodes are the one exception, stated by name only
 - the list is the whole output — no introduction, legend, or summary around it
 - write the outline into the target file (e.g. AGENTS.md, README.md) when context is clear; otherwise return it in the answer
 
@@ -38,10 +38,13 @@ Outline $ARGUMENTS as a nested Markdown list: one line per node, stating its res
 | Boundary layer | `  - boundary — places and queries orders` |
 | Control layer | `  - control — prices and checks out` |
 | Entity layer | `  - entity — order, order line` |
+| Layer with its members shown | `  - control` — name only, with one child line per member |
+| Layer member | `    - Checkout — turns a cart into a paid order` |
 
 - layers are the child lines of their component in the order boundary, control, entity
 - that order states the dependencies inside a component; they are not written out
 - a dependency between components with layers shown is stated on the layer that depends and names the target layer: `→ Payments.control`
+- with members shown, every dependency is written out on the member that depends; a member of the same component is referenced as `<layer>.<name>`: `→ entity.Order`
 
 ## Example — Between Components
 
