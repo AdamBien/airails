@@ -3,6 +3,10 @@ name: bce
 description: Generic, composable architecture rules for the Boundary-Control-Entity (BCE/ECB) pattern — business components, layer responsibilities, package structure, and cross-component relationships. Technology-neutral; meant to be composed with language- or framework-specific skills (e.g. microprofile-server, web-components, aws-cdk, java-cli-app). Use when creating, generating, scaffolding, writing, or reviewing code organized as business components with boundary/control/entity layers. Triggers on "BCE", "ECB", "Boundary-Control-Entity", "business component", "realization package", "BC layout", "BC structure", "boundary layer", "control layer", "entity layer", or requests to organize, package, refactor, or review code along BCE lines.
 ---
 
+## Principle
+
+- every package, type, identifier, and line carries either domain meaning or mechanics the stack cannot do without; whatever carries neither is removed or renamed — the rules below are instances of this principle, and it decides the cases they do not list
+
 ## Pattern
 
 - derived from Ivar Jacobson's Boundary-Control-Entity (OOSE, 1992), also written Entity-Control-Boundary (ECB)
