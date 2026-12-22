@@ -26,6 +26,8 @@ Create diagrams that show interactions and dependencies between business compone
 
 These guidelines decide what is shown; the invoked `mermaid`, `drawio`, or `outline` skill owns the notation. All three formats show the same nodes and edges.
 
+Only the edges `/bce` allows are drawn. An edge the code has and `/bce` forbids — a boundary reaching an external dependency, a reference upward or into another component's boundary — stays out of the diagram; name it in one line next to the diagram instead.
+
 `outline` additionally states the one-line responsibility of each BC, each layer, and each member; with members shown, the layer line carries none. Quote a BC's responsibility verbatim from its package doc where one exists; otherwise derive it from the BC's boundary, a layer's from what the layer holds, and a member's from what it does.
 
 ### Between components
@@ -49,10 +51,12 @@ These guidelines decide what is shown; the invoked `mermaid`, `drawio`, or `outl
 
 - One component only — a BC, an RP, or a single-file script; any other component it uses is a single opaque node, as in "between components"
 - Represent the component as a group, each layer it has as a group inside it, and each member as a node inside its layer; never a member's own fields, methods, signatures, visibility, or inheritance — that is a class diagram
-- A type or module is always a node. A function is a node only when an outside caller or another layer calls it: in the boundary the facade — or each subcommand behind a dispatching facade — and in the control the functions the boundary calls; a function called only from its own layer folds into its caller
+- A type or module is always a node. A function is a node only when an outside caller or another layer calls it: in the boundary the facade — or each subcommand behind a dispatching facade — and in the control the functions the boundary calls; a function called only from its own layer folds into its caller, and its edges — to members, components, and external dependencies — become the caller's
 - Show which member uses which: boundary → control → entity, and between the members of one layer; label an edge into an entity with what the caller does with it when not obvious: `creates`, `cancels`
-- Omit the edges into a member nearly every other member uses, such as a `Log`; the node stays
+- "Uses" is any reference in code: a call, a creation, a type in a signature, a constant read. One edge per pair of members, however many references connect them
+- Omit the edges into a member nearly every other member uses — a `Log` every function writes to; the node stays. The count decides, not the name: a `Log` only the facade uses keeps its edge
 - External dependencies — for a script also the files, directories, environment, and processes it reads or writes — connect to the control member that touches them; inbound callers (a shell, a client) connect to the boundary member they invoke
+- What an invocation carries — arguments, standard input and output, the exit code — is the inbound caller's edge, not an external dependency: a `Log` in the boundary printing to the terminal reaches nothing external
 
 ## Information Gathering
 

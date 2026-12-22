@@ -21,6 +21,7 @@ Generate valid draw.io XML and save as `<name>.drawio` using the Write tool.
 - all nodes: `rounded=1;whiteSpace=wrap;html=1;shadow=1;` — except a realization package, `rounded=0;`
 - corner radius: `arcSize=10;`
 - font: `fontColor=#000000;fontSize=13;fontStyle=0;`
+- container title: top and centred, `verticalAlign=top;spacingTop=8;` — a centred title sits where an edge from above enters, so when an edge enters any container from above, left-align the titles of all containers in the diagram: add `align=left;spacingLeft=12;`
 
 ## BCE Shape Mapping
 
@@ -30,6 +31,7 @@ Generate valid draw.io XML and save as `<name>.drawio` using the Write tool.
 | Realization Package (RP) | sharp-cornered rectangle (`rounded=0;`) | `#dae8fc` (light blue) | `#6c8ebf` |
 | Subsystem container | container with title bar | `#f5f5f5` (light gray) | `#666666` |
 | External service | rounded rectangle, dashed | `#fff2cc` (light yellow) | `#d6b656` |
+| Inbound caller (shell, client, UI) | as an external service — its place at the start of the flow tells it apart | `#fff2cc` (light yellow) | `#d6b656` |
 | Boundary layer | rounded rectangle | `#d5e8d4` (light green) | `#82b366` |
 | Control layer | rounded rectangle | `#e1d5e7` (light purple) | `#9673a6` |
 | Entity layer | rounded rectangle | `#fff2cc` (light yellow) | `#d6b656` |
@@ -70,7 +72,11 @@ Color them by adding `fillColor=#ffffff;strokeColor=<layer-border>;`. Typical ic
 - avoid crossing lines where possible
 - never route an edge through a node or along another edge — move the target into its own row or column, or pin the exit and entry points
 - with layers shown: stack a component's layers top to bottom, place components left to right, and put the two ends of a cross-component edge in the same row; the container of an RP is rounded like a BC's — its missing boundary tells it apart
-- with layer members shown: stack the layer containers top to bottom inside the component, place a layer's members left to right, put a member in the column of the member that uses it, and a used component or external node in the row of the member that uses it
+- with layer members shown: stack the layer containers top to bottom inside the component, place a layer's members left to right, put a member in the column of the member that uses it, and a used component or external node beside the component, in the row of the member that uses it
+- a row of members has two free ends: the member at its left end reaches its externals left of the component, the member at its right end right of it; members without externals take the columns between. A further member with externals moves into a row of its own inside the layer container, in a column no other member of that layer occupies, its externals on the side that is free in that row
+- several used components or externals of one member stack top to bottom, the first in the member's row; each edge leaves the member at its own exit point
+- an inbound caller sits where the flow starts: above the boundary layer or boundary member it invokes, in the same column, its edge entering from the top
+- when these rules collide, left-to-right placement gives way first, then the column rule; the row rule and the ban on edges through nodes hold, and a crossing of two edges is accepted where no placement avoids it
 - use container shapes (`container=1;`) for subsystem grouping
 - default node size: `width=160;height=60;`
 

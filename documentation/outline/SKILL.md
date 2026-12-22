@@ -21,7 +21,7 @@ Outline $ARGUMENTS as a nested Markdown list: one line per node, stating its res
 - group by nesting: the members of a group are its child lines
 - a nested node is referenced from another line as `<parent>.<name>`: `Payments.control`
 - every dependency target has its own line; a target with nothing to add is a name-only line
-- order: nodes along the main flow, external nodes last
+- order: nodes along the main flow, external nodes last — except an inbound caller, which starts the flow
 - state only high-level concepts — omit classes, methods, fields, implementation details; the layer members a caller names as nodes are the one exception, stated by name only
 - the list is the whole output — no introduction, legend, or summary around it
 - write the outline into the target file (e.g. AGENTS.md, README.md) when context is clear; otherwise return it in the answer
@@ -35,6 +35,7 @@ Outline $ARGUMENTS as a nested Markdown list: one line per node, stating its res
 | BC or RP with its layers shown | the component line with one child line per layer; an RP keeps its `(RP)` marker, since the outline has no shape to carry it |
 | Subsystem | `- Billing (subsystem)` with one child line per component |
 | External service | `- Payment Gateway (external)` |
+| Inbound caller (shell, client, UI) | `- shell (external) → Orders.boundary` — the first line, ahead of the nodes it calls |
 | Boundary layer | `  - boundary — places and queries orders` |
 | Control layer | `  - control — prices and checks out` |
 | Entity layer | `  - entity — order, order line` |

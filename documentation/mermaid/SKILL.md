@@ -27,6 +27,7 @@ description: Generate Mermaid overview diagrams for architecture and component v
 | BC or RP with its layers shown | `subgraph Orders` | `bc` |
 | Subsystem | `subgraph Billing` | `subsystem` |
 | External service | `PayGW([Payment Gateway])` | `ext` |
+| Inbound caller (shell, client, UI) | `Shell([shell])` — declared first, so the flow starts there | `ext` |
 | Boundary layer | `OrdersBoundary([Boundary])` | `boundary` |
 | Control layer | `OrdersControl([Control])` | `control` |
 | Entity layer | `OrdersEntity([Entity])` | `entity` |
