@@ -78,7 +78,7 @@ List<Bundle> bundles() {
             "jakarta-data-persistence", "memory-persistence"));
     var javaCli = new Bundle("java-cli", with(
             "java-cli-app", "java-cli-script", "java-conventions", "concerns",
-            "zb", "zb-release-pipeline", "zargs", "zcfg", "zcl", "zjson", "zunit",
+            "zb", "zb-release-pipeline", "zargs", "zcfg", "zcl", "zjson", "zsigv4", "zunit",
             "zhtmldb", "zllm-scripts", "jdbc-persistence", "memory-persistence"));
     var web = new Bundle("web", with(
             "web-conventions", "javascript-conventions",

@@ -141,6 +141,11 @@ When asked for an executable convenience script for a `/java-cli-app` project or
 - For scripts that need external configuration (properties files, environment overrides), use the `/zcfg` skill to add zero-dependency configuration loading
 - Most scripts should prefer command-line arguments over configuration files — only use `/zcfg` when persistent settings are genuinely needed
 
+## AWS Access (Optional)
+
+- For scripts that call an AWS service, use the `/zsigv4` skill — it signs `java.net.http` requests with AWS Signature Version 4 from one pasted class, without the AWS SDK
+- Never write a request signer inline and never add the AWS SDK to the shebang classpath; a task outside what `/zsigv4` covers (Amazon S3, presigned URLs) is the external-library case of [Zero Dependencies](#zero-dependencies)
+
 ## Installation Guidance
 
 When presenting the finished script, always include installation instructions:

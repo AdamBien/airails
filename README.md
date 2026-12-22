@@ -35,7 +35,7 @@ Bundles are agent-neutral subsets, one zip per bundle in the rolling [skills rel
 | Bundle | Contents |
 |---|---|
 | `java-server` | core + microprofile-server, continuous-testing, aws-cdk, java-conventions, concerns, jdbc-persistence, jakarta-persistence, jakarta-data-persistence, memory-persistence |
-| `java-cli` | core + java-cli-app, java-cli-script, java-conventions, concerns, zb, zb-release-pipeline, zargs, zcfg, zcl, zjson, zunit, zhtmldb, zllm-scripts, jdbc-persistence, memory-persistence |
+| `java-cli` | core + java-cli-app, java-cli-script, java-conventions, concerns, zb, zb-release-pipeline, zargs, zcfg, zcl, zjson, zsigv4, zunit, zhtmldb, zllm-scripts, jdbc-persistence, memory-persistence |
 | `web` | core + web-conventions, javascript-conventions, web-static, web-sprinkles, web-components, web-system-tests, web-latest, web-pwa, web-performance-reviewer, web-standards-reviewer |
 | `migrations` | core + migration-advisor, concept-extractor, concept-clarifier, bc-carver, concept-annotator, characterization-tests, simplifier, java-conventions, concerns, java-distiller, python-to-java |
 | `fullstack` | `sbce` + `documentation` + `java-server` + `web` — from system brief to a running, documented backend and frontend |
@@ -96,7 +96,7 @@ The skills compose in layers. Each layer fixes one set of decisions; the layers 
 1. **Linguistic** — wording and test shape. [ears-tests](bce/ears-tests): six EARS patterns, each mapping to a fixed precondition/trigger/response tuple; one statement id yields one test row; the subject is always the BC.
 2. **Semantic** — scope and naming. [sbce](bce/sbce): one capability spec equals one BC equals one package; boundary operations are verb-noun and transport-neutral; requirement ids are stable and never renumbered.
 3. **Architectural** — structure and vocabulary. [bce](bce/bce) and [concerns](java/concerns): layer responsibilities, package structure, naming bans.
-4. **Technological** — runtime, layout, build, verification loop. Stack skills: [java-cli-script](java/java-cli-script), [java-cli-app](bce/java-cli-app), [microprofile-server](bce/microprofile-server), [aws-cdk](bce/aws-cdk), [web-static](web/web-static), [web-sprinkles](web/web-sprinkles), [web-components](web/web-components). Building blocks: [zb](java/zb), [zargs](java/zargs), [zcfg](java/zcfg), [zcl](java/zcl), [zjson](java/zjson), [memory-persistence](java/memory-persistence), [jdbc-persistence](java/jdbc-persistence), [jakarta-persistence](java/jakarta-persistence), [jakarta-data-persistence](java/jakarta-data-persistence). Layers 1–3 ask the stack skill where code lands and whether it is green.
+4. **Technological** — runtime, layout, build, verification loop. Stack skills: [java-cli-script](java/java-cli-script), [java-cli-app](bce/java-cli-app), [microprofile-server](bce/microprofile-server), [aws-cdk](bce/aws-cdk), [web-static](web/web-static), [web-sprinkles](web/web-sprinkles), [web-components](web/web-components). Building blocks: [zb](java/zb), [zargs](java/zargs), [zcfg](java/zcfg), [zcl](java/zcl), [zjson](java/zjson), [zsigv4](java/zsigv4), [memory-persistence](java/memory-persistence), [jdbc-persistence](java/jdbc-persistence), [jakarta-persistence](java/jakarta-persistence), [jakarta-data-persistence](java/jakarta-data-persistence). Layers 1–3 ask the stack skill where code lands and whether it is green.
 5. **Idiomatic** — syntax and style. [java-conventions](java/java-conventions), [javascript-conventions](web/javascript-conventions), [web-conventions](web/web-conventions): defaults wherever the stack skill is silent.
 6. **Judgment** — the definition of done. [system-tests](bce/system-tests) is the neutral rule, realized by [web-system-tests](web/web-system-tests), [zunit](java/zunit), [continuous-testing](bce/continuous-testing), and [characterization-tests](migrations/characterization-tests). The stack's own test loop is the oracle; the agent never self-certifies convergence.
 
@@ -138,6 +138,7 @@ One capability spec equals one business component, and the spec is the boundary 
 - [**zcl**](java/zcl) — Zero-dependency Colour Logger for colored terminal output in Java applications
 - [**zhtmldb**](java/zhtmldb) — Agent datastore: key-value records stored as browsable, git-diffable XHTML pages, driven through the zhtmldb CLI
 - [**zjson**](java/zjson) — JSON parsing and generation by copying the org.json source into the project, no Maven/Gradle dependency
+- [**zsigv4**](java/zsigv4) — AWS access without the AWS SDK: Signature Version 4 for `java.net.http` by copying one source file into the project
 - [**zunit**](java/zunit) — Generates and runs zunit tests for java-cli-app projects
 - [**zllm-scripts**](java/zllm-scripts) — Read-only, root-confined replacements for find, grep, cat, and clipboard commands, plus a JavaScript import inventory, that agents and composing skills run instead of OS shell commands
 

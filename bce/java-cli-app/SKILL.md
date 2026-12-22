@@ -57,6 +57,8 @@ Two brownfield templates, chosen by one question: does the application need depe
 
 **Default: bundle as source.** zb has no classpath or dependency resolution — all dependencies are bundled as source code directly in `src/main/java/` under their original package structure. This keeps the application on the zb template and is the right choice for the z-libraries and any small, dependency-free library.
 
+**AWS access is not a reason for Maven.** Before the AWS SDK forces the switch below, check `/zsigv4`: it signs `java.net.http` requests with AWS Signature Version 4 from one bundled source file and names what it does not cover (Amazon S3, presigned URLs).
+
 **Fallback: Maven.** When a required dependency cannot be bundled as source — it is binary-only, pulls transitive dependencies, or is too large to copy — switch to the `java-plain` template (see Build) and let Maven resolve it. Name the dependency that forces the switch when proposing it; one such dependency decides the template for the whole application, so prefer the switch at project start over a later migration.
 
 **How to bundle a dependency as source (zb template):**
@@ -66,7 +68,7 @@ Two brownfield templates, chosen by one question: does the application need depe
 4. Keep the original package declarations — zb compiles everything it finds
 5. Only include the source files you actually need
 
-Source locations and copy targets for common dependencies are owned by their skills: `/zjson` (org.json), `/zcfg` (configuration), `/zcl` (colored logging).
+Source locations and copy targets for common dependencies are owned by their skills: `/zjson` (org.json), `/zcfg` (configuration), `/zcl` (colored logging), `/zsigv4` (AWS access without the AWS SDK).
 
 ## Unit Testing
 
