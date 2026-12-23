@@ -116,7 +116,7 @@ Run this before emitting; every row maps to a part of the spec that would otherw
 ## Output
 
 - Emit the filled body exactly in the template's section order, header comment removed, ending with the exact hand-off to run next: `/sbce new <file>` when the brief was written to a file, else `/sbce new` on the pasted body. Two commands, not one: the pause between them is where the domain owner reads the brief before it becomes a spec.
-- Print it in the reply. Write it to a file only when asked, where the author says; a sensible default is `<capability>-brief.md` beside the repository `README.md`.
+- Print it in the reply. Write it to a file only when asked, where the author says; the default is the flat folder `briefs/` beside the repository `README.md`: `briefs/<capability>-brief.md` for a use case, `briefs/<capability>-<outcome>-story.md` for a user story (`briefs/shop-keyword-search-story.md`). A capability collects many stories but has one brief, and `/sbce-to-briefs` projects to the brief's name, so a story never takes it. If the file exists and is not the one under review, ask before overwriting it.
 - The brief is **inception input, not a source of truth** — the same status as the README seed `/sbce new` reads. Once the spec exists in the package doc, the spec is authoritative and this skill never updates the brief. A project that wants current briefs regenerates them from the specs with `/sbce-to-briefs`; such a projection is not inception input.
 
 ## Composition

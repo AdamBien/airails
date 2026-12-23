@@ -72,9 +72,9 @@ graph LR
 Invoke `/system-brief new <description>` or describe the system you want to build and let the
 skill trigger. It interviews until the checklist passes, proposes the carving for your
 confirmation, and prints the filled brief followed by the carried notes per capability and the
-technology choices carried for `/sbce new`. Save it
-where you like (`system-brief.md` beside the repository `README.md` is the default), read it, then
-run `/capability-brief "<one-liner>"` for each capability in build order and `/sbce new` when the
+technology choices carried for `/sbce new`. Ask for a file and it goes to `briefs/system-brief.md`
+beside the repository `README.md`, or where you say. Read it, then run
+`/capability-brief "<one-liner>"` for each capability in build order and `/sbce new` when the
 briefs exist. The pause between the steps is where the stakeholders sign off the carving before it
 becomes packages.
 

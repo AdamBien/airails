@@ -57,7 +57,7 @@ Requested as `/migration-advisor auto [<target>]`, or by intent ("without questi
 - **Domain expert** — assume none: `/concept-clarifier` runs in derive mode. The bus-factor names become the suggested reviewers of the derived decisions.
 - **Deadline** — a date in the brief's `## Success measures` or `## Decisions`; else platform end-of-life read from the build files (JDK, `javax.*`, server versions); none assumed otherwise.
 
-**The system brief is the intent source.** Code shows what the legacy system is; only a brief (`/system-brief`) says what the target system is for. Look for one before deriving: a path passed as argument, `system-brief.md` beside the README, an existing sbce system doc, or the README's hand-written inception prose. Where the brief speaks, it outranks every inference from code:
+**The system brief is the intent source.** Code shows what the legacy system is; only a brief (`/system-brief`) says what the target system is for. Look for one before deriving: a path passed as argument, `briefs/system-brief.md`, `system-brief.md` beside the README, an existing sbce system doc, or the README's hand-written inception prose. Where the brief speaks, it outranks every inference from code:
 
 - **Vision** — the desired future state decides the entry path: a vision the current structure can deliver → replatform is terminal; one that needs capabilities the structure hides → rearchitect. Quote the vision next to the recommended path.
 - **Capabilities, Language, Out of scope, Decisions** — not interpreted here; downstream skills read them as the cut, the canonical terms, the exclusions, and settled answers.

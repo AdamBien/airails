@@ -48,9 +48,10 @@ graph LR
 
 Invoke `/capability-brief <mode> <description>` or describe the capability in domain language and
 let the skill pick the format. It interviews until the checklist passes and prints the filled
-brief. Save it where you like (`<capability>-brief.md` beside the repository `README.md` is the
-default), read it, then hand it to `/sbce new <file>`. Two commands on purpose: the pause between
-them is where the domain owner signs off before the brief becomes a spec.
+brief. Ask for a file and it goes to `briefs/` beside the repository `README.md`, or where you
+say: `<capability>-brief.md` for a use case, `<capability>-<outcome>-story.md` for a user story.
+Read it, then hand it to `/sbce new <file>`. Two commands on purpose: the pause between them is
+where the domain owner signs off before the brief becomes a spec.
 
 ## Templates
 
@@ -196,7 +197,7 @@ office work. Read one before your first interview.
 
   Review of plain text: the notes are routed (a request and a decision by another person → use case), the template is filled only from what the notes state, the skill reads back what it took, then asks for the gaps — "the manager decides soon" is vague, so it asks for the time limit and what happens when it passes.
 
-- `/capability-brief review shop-brief.md`
+- `/capability-brief review briefs/shop-brief.md`
 
   Review: runs the checklist over the file, asks only for the rows that fail, and returns the completed brief.
 
@@ -210,10 +211,10 @@ office work. Read one before your first interview.
 /capability-brief story "as a librarian I want to register a returned book"
 ```
 
-Then, on the emitted brief:
+Then, on the emitted brief, saved to a file:
 
 ```
-/sbce new library-brief.md
+/sbce new briefs/library-register-return-story.md
 ```
 
 `new` should author the spec without a question beyond the brief's `## Open issues`.

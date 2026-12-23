@@ -66,7 +66,7 @@ Most migrations share one goal: simplify, then port to a given target architectu
 concept-extractor and concept-annotator ask nothing in either mode; they carry the stamps through — the extractor keeps `derived:` entries as defaults, the annotator never annotates a derived term as confirmed.
 
 - Two sources: a [system brief](../bce/system-brief/) says what the target system is for, the code says what the legacy system is — the brief wins on intent, and its vision breaks the ties neither decides; without a brief, auto mode runs on code alone
-- The advisor looks for the brief as a path argument, `system-brief.md` beside the README, an sbce system doc, or the README's inception prose; the vision also decides the entry path — replatform is terminal when the current structure can deliver it, rearchitect otherwise
+- The advisor looks for the brief as a path argument, `briefs/system-brief.md`, `system-brief.md` beside the README, an sbce system doc, or the README's inception prose; the vision also decides the entry path — replatform is terminal when the current structure can deliver it, rearchitect otherwise
 - Brief and code contradict → the brief's reading applies with low confidence and the question stays open
 - Derived answers are stamped `derived: <evidence>, <date>`, never `confirmed: <name>` — re-runs keep confirmed entries as ground truth and re-open derived ones on contradicting evidence
 - Undecided evidence takes the least-change default (no merge, no rename, no move, no class-level split) and the question stays open without blocking
