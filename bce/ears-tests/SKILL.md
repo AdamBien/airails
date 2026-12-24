@@ -48,6 +48,9 @@ column passes for any outcome that is not a confirmation, and breaks when the BC
 the statement says reject, refuse, or fail, assert the rejection the way the BC signals it — exception, error
 status, visible message. Otherwise assert the stated response.
 
+A `Where` row **enables the feature itself**. Never skip the row when the feature is off: a skipped row is
+missing from the report, and its statement looks covered.
+
 ## Deterministic vs. authored
 
 EARS hands you the *enumeration*, not the *data*. Keep the two honestly separated so the generated

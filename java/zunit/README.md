@@ -29,7 +29,7 @@ void main() {
 }
 ```
 
-No package declarations, no assertion libraries, no imports needed for `java.base` types. Run with `-ea` enabled by default.
+No package declarations, no assertion libraries, no imports needed for `java.base` types. Run with `-ea` enabled by default. The one exception: tests derived from EARS requirements use [zears](https://github.com/AdamBien/zears), a single source file copied into the test tree.
 
 ## Usage
 

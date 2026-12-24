@@ -178,6 +178,10 @@ void rejectsAnEmptyCart() {
   failing group hides the rest.
 - **Unwritten assertions:** emit `ears.unwritten(R1_2, R1_2.statement())`. It stays red until `shall` replaces it.
 - **Rejections:** `Ears.rejects` only where the BC throws. When it answers with a result, assert that result.
+- **Messages:** every `assert` names the expected and the actual value. `Ears` adds the id, the statement, and
+  the location, so do not repeat them.
+- **Boolean results:** a check that returns `false` fails. When the result does not matter, use a block:
+  `() -> { Files.deleteIfExists(path); }`.
 - **Several rows for one statement:** loop over the samples and append what tells them apart:
   `ears.shall(R2_1 + " — " + sample, R2_1.statement(), () -> …)`.
 - **Placement:** test files sit directly in `test/`; in a subfolder the launcher does not find `airhacks.zears`.
