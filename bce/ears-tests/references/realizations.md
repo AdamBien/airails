@@ -1,6 +1,6 @@
 # Per-stack realizations
 
-The mapping is fixed (group `Rn` → one parameterized test; statement `Rn.m` → one labeled row); only
+The mapping is fixed (group `Rn` → one parameterized test; statement `Rn.m` → at least one labeled row); only
 the *syntax* changes per stack. Pick the idiom the project already uses — never add a second.
 
 All examples realize the canonical SBCE `checkout` group, whose two statements share the
@@ -15,6 +15,7 @@ All examples realize the canonical SBCE `checkout` group, whose two statements s
 In every realization the **`R1.1` / `R1.2` id is the runner-visible trace token** (a case label),
 keeping the SBCE spec↔test binding bijective. The `<response>` assertion and the fixture stay
 **authored** — emit them as a failing stub, never a fabricated value, so an unwritten check shows red.
+Each row carries its own response check: `R1.2` asserts the rejection, not `confirmed == false`.
 
 ## Java trace symbols — the generated `Requirement` annotation
 
@@ -82,58 +83,104 @@ public @interface Requirement {
 
 ## JUnit 5 — `microprofile-server`
 
-One `@ParameterizedTest` per group; one `@MethodSource` row per statement; the row's `Rn` constant is
-the case `name` — `toString()` prints the spec id, so the runner shows `R1.1` and find-usages on the
-constant lists every covering row.
+One `@ParameterizedTest` per group; at least one `@MethodSource` row per statement; the row's `Rn` constant
+is the case `name` — `toString()` prints the spec id, so the runner shows `R1.1` and find-usages on the
+constant lists every covering row. The last column is the row's response check, so happy and unhappy rows
+share the act and still assert different things. JUnit reports every row on its own. Keep the id in the
+assertion message too: Maven's console output shows `[1]` instead of the display name.
 
 ```java
 import static orders.Requirement.Rn.*;
 
 @ParameterizedTest(name = "{0}")
 @MethodSource("placeOrderCases")
-void placeOrder(Requirement.Rn requirement, Cart cart, boolean shouldConfirm) {
-    var outcome = checkout.placeOrder(cart);            // shared act — the group's boundary op
-    // authored per row — TODO until /sbce apply fills the assertion:
-    assertEquals(shouldConfirm, outcome.isConfirmed(),
-        requirement + " — " + requirement.statement());
+void placeOrder(Requirement.Rn requirement, Cart cart, Response response) {
+    response.verify(requirement + " — " + requirement.statement(),
+        () -> checkout.placeOrder(cart));   // shared act — the group's boundary op
 }
 
 static Stream<Arguments> placeOrderCases() {
     return Stream.of(
-        arguments(R1_1, Cart.of(item("duke-sticker")), true),   // When item present → confirm
-        arguments(R1_2, Cart.empty(),                  false)    // If empty → reject
+        row(R1_1, Cart.of(item("duke-sticker")), CheckoutTest::confirms),   // When item present → confirm
+        row(R1_2, Cart.empty(),                  CheckoutTest::rejects)     // If empty → reject
     );
+}
+
+// authored per response — a new row starts with CheckoutTest::unwritten:
+static void confirms(String statement, Supplier<Order> placeOrder) {
+    assertThat(placeOrder.get().isConfirmed()).as(statement).isTrue();
+}
+
+static void rejects(String statement, Supplier<Order> placeOrder) {
+    assertThatThrownBy(placeOrder::get, statement).isInstanceOf(IllegalArgumentException.class);
+}
+
+static void unwritten(String statement, Supplier<Order> placeOrder) {
+    fail("assertion not written — " + statement);
+}
+
+interface Response {
+    void verify(String statement, Supplier<Order> placeOrder);
+}
+
+static Arguments row(Requirement.Rn requirement, Cart cart, Response response) {
+    return arguments(requirement, cart, response);
 }
 ```
 
-A statement removed from the spec removes its constant, and the stale `arguments(...)` row fails to
+When several rows cover one statement, add a `String sample` column and use `name = "{0} — {1}"`.
+
+A statement removed from the spec removes its constant, and the stale `row(...)` fails to
 compile — retirement is enforced by the compiler, not by grep. For a single-statement group, a plain
 `@Test` annotated `@Requirement(R1_2)` is fine.
 
 ## zunit — `java-cli-app`
 
-zunit tests use no annotations: a "parameterized test" is a **loop over a case list** inside
-`void main()`, each case carrying its `Rn` constant — its `toString()` is the grep token in the
-failure message. The `@Requirement` annotation still marks the realizing method in `src`. zunit runs
-tests with `-ea` — a failing `assert` throws, and any thrown exception fails the file on first mismatch.
+zunit tests use no annotations, and a plain `assert` ends the file at the first failure. Requirement-based
+tests therefore use [zears](https://github.com/AdamBien/zears): one source file, copied unchanged into the
+test tree, that keeps a verdict per statement. Copy it when it is missing; update by overwriting, never edit it:
+
+```bash
+curl -sf https://raw.githubusercontent.com/AdamBien/zears/main/test/airhacks/zears/Ears.java -o test/airhacks/zears/Ears.java --create-dirs
+```
+
+One method per group, one `shall` per row, each carrying its `Rn` constant. The `@Requirement` annotation
+still marks the realizing method in `src`.
 
 ```java
 import static orders.Requirement.Rn.*;
+import airhacks.zears.Ears;
+import orders.boundary.Checkout;
 
 void main() {
-    record Case(Requirement.Rn req, Cart cart, boolean shouldConfirm) {}
-    var cases = List.of(
-        new Case(R1_1, Cart.of(item("duke-sticker")), true),   // When item present → confirm
-        new Case(R1_2, Cart.empty(),                  false)    // If empty → reject
-    );
-    for (var c : cases) {
-        var outcome = Checkout.placeOrder(c.cart());             // shared act
-        assert outcome.confirmed() == c.shouldConfirm()          // authored per row
-            : "%s — %s — expected confirmed=%s but was %s"
-                .formatted(c.req(), c.req().statement(), c.shouldConfirm(), outcome.confirmed());
-    }
+    Ears.verify(this::placeOrder);
+}
+
+/// R1: Place an order
+void placeOrder(Ears ears) {
+    ears.shall(R1_1, R1_1.statement(), this::confirmsTheOrder);     // When item present → confirm
+    ears.shall(R1_2, R1_2.statement(), this::rejectsAnEmptyCart);   // If empty → reject
+}
+
+// authored per row:
+void confirmsTheOrder() {
+    var order = Checkout.placeOrder(Cart.of(item("duke-sticker")));
+    assert order.confirmed() : "expected a confirmed order but got " + order;
+}
+
+void rejectsAnEmptyCart() {
+    Ears.rejects(IllegalArgumentException.class, () -> Checkout.placeOrder(Cart.empty()));
 }
 ```
+
+- **One `verify` per file.** With several groups in a file, call every group method inside the same `verify`:
+  `Ears.verify(ears -> { placeOrder(ears); cancelOrder(ears); })`. With one `verify` per group, the first
+  failing group hides the rest.
+- **Unwritten assertions:** emit `ears.unwritten(R1_2, R1_2.statement())`. It stays red until `shall` replaces it.
+- **Rejections:** `Ears.rejects` only where the BC throws. When it answers with a result, assert that result.
+- **Several rows for one statement:** loop over the samples and append what tells them apart:
+  `ears.shall(R2_1 + " — " + sample, R2_1.statement(), () -> …)`.
+- **Placement:** test files sit directly in `test/`; in a subfolder the launcher does not find `airhacks.zears`.
 
 ## Playwright — web stacks
 
@@ -144,17 +191,22 @@ locators, and the green oracle — is `web-system-tests`.
 
 ```js
 const placeOrderCases = [
-  { req: 'R1.1', cart: [{ id: 'duke-sticker' }], shouldConfirm: true },  // When item present → confirm
-  { req: 'R1.2', cart: [],                        shouldConfirm: false }, // If empty → reject
+  // authored per row — expectResponse asserts what the user sees:
+  { req: 'R1.1', cart: [{ id: 'duke-sticker' }],                        // When item present → confirm
+    expectResponse: page => expect(page.getByRole('status')).toContainText('confirmed') },
+  { req: 'R1.2', cart: [],                                              // If empty → reject
+    expectResponse: page => expect(page.getByRole('alert')).toContainText('empty') },
 ];
 
 test.describe('R1: place an order', () => {
-  for (const c of placeOrderCases) {
-    test(`${c.req} — place order`, async ({ page }) => {
-      const outcome = await placeOrder(page, c.cart);   // shared act
-      // authored per row:
-      expect(outcome.confirmed).toBe(c.shouldConfirm);
+  for (const { req, cart, expectResponse } of placeOrderCases) {
+    test(`${req} — place order`, async ({ page }) => {
+      await placeOrder(page, cart);   // shared act
+      await expectResponse(page);
     });
   }
 });
 ```
+
+For an unwritten assertion use `expectResponse: () => { throw new Error('assertion not written') }`.
+`test.fixme` skips the test and `test.fail` expects it to fail, so neither shows red.

@@ -38,7 +38,7 @@ void main() {
 
 ## Assertion Style
 
-- No assertion libraries — use the built-in `assert` statement; zunit runs every test with `-ea`
+- No assertion libraries — use the built-in `assert` statement; zunit runs every test with `-ea`. The one exception is `Ears`, see [Requirement-Based Tests](#requirement-based-tests)
 - Always attach a descriptive message including expected and actual values: `assert condition : message`
 - One test file can contain multiple assertions — the first failure stops the file
 - For testing exceptions, use try/catch and throw `AssertionError` explicitly:
@@ -55,6 +55,10 @@ void main() {
 ```
 
 Caveat: `assert` only executes with assertions enabled. Running a test file directly requires the flag: `java -ea FooTest.java`.
+
+## Requirement-Based Tests
+
+When the tests come from EARS statements with ids (`R1.2`, e.g. an `/sbce` spec), use [zears](https://github.com/AdamBien/zears) — a single source file copied to `test/airhacks/zears/Ears.java` that reports a verdict per id, so one failure does not hide the next. `/ears-tests` owns the mapping, the copy command, and the test shape. Keep plain `assert` for all other tests.
 
 ## Test Discovery for java-cli-app Projects
 
