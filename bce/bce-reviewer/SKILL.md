@@ -25,7 +25,16 @@ Verify the BCE structure of $ARGUMENTS and report as briefly as possible. Review
 | `diff <ref>` | `git diff <ref>...` plus the working tree — a branch or PR range |
 | mode omitted | `diff` when the working tree is dirty, otherwise `full` |
 
-Both modes build the same BC map first, always from the project's top-level package — `path` narrows what is reported, never where the map starts: direct children of the top-level package are components — a BC when it has a `boundary` layer, otherwise a realization package (RP, `/bce`); the checks below say BC for both kinds unless one names the RP; record each component's layers, the cross-BC dependency edges, and per BC two counts — internal references (both files in the BC) and outgoing cross-BC references (the target file in another BC). A reference is a directed pair of files, one using the other by `import`, fully qualified name, or same-package simple name: it counts once however often the use occurs and whatever the target's layer, and A→B and B→A are two references. Files in the top-level package belong to no BC; references to or from them count in neither.
+Both modes build the same BC map first, always from the top-level package of the reviewed system, by default the project's — `path` narrows what is reported, never where the map starts: direct children of the top-level package are components — a BC when it has a `boundary` layer, otherwise a realization package (RP, `/bce`); the checks below say BC for both kinds unless one names the RP; record each component's layers, the cross-BC dependency edges, and per BC two counts — internal references (both files in the BC) and outgoing cross-BC references (the target file in another BC). A reference is a directed pair of files, one using the other by `import`, fully qualified name, or same-package simple name: it counts once however often the use occurs and whatever the target's layer, and A→B and B→A are two references. Files in the top-level package belong to no BC; references to or from them count in neither.
+
+A sibling of the project's top-level package, in the same source tree and build, whose direct children are components is a subsystem (`/bce`); the project — the package the build starts or is named after — is its host. A sibling without components is vendored source and is not reviewed. Each system has a map of its own:
+
+- the host's map records which host component uses which BC of the subsystem; these references count in neither of the two counts
+- the inside of a subsystem is not reported, only the edges between it and its host, with two exceptions:
+  - `path` lies in the subsystem → the map starts at the subsystem's top-level package, and it is reviewed as a system of its own
+  - `diff` changes a subsystem that exists at the baseline → findings the change creates or worsens inside it are reported; a `diff` that adds the whole subsystem reports its edges only
+
+What each mode reports:
 
 - `full` reports every finding in the map; with `path`, every finding located below it
 - `diff` reports only findings the change creates or worsens: new, moved, renamed, or deleted packages and files, added imports, added public control methods, added classes and interfaces, added or renamed operations, parameters, and fields. Carving checks that count references use the full map as context and are reported only when the change added or removed a reference they count. Pre-existing findings in touched files collapse to one trailing line.
@@ -42,13 +51,17 @@ Carving:
 - BC with more than one class and no internal references → `?` a folder, not a component; split or merge
 - configuration shared by several BCs → `?` merge them, or move it to the BC that owns it
 - code in the top-level package beyond trivial single-class plumbing (domain or protocol semantics, more than one operation) → dedicated component
-- `boundary` layer no entry point from outside the system reaches — the stack skill says what counts as one — only other components → `?` drop the boundary, it is an RP
+- `boundary` layer no entry point from outside the system reaches — the stack skill says what counts as one — only other components → `?` drop the boundary, it is an RP; for a subsystem, its host counts as outside the system
+- subsystem nested in the host: a direct child of the top-level package whose own children are components → move it beside the host's top-level package
 
 Layering:
-- direct child package of a BC other than `boundary`, `control`, `entity` (e.g. `orders/util`, `orders/adapter`) → move its classes into the layer they belong to
+- direct child package of a BC other than `boundary`, `control`, `entity` (e.g. `orders/util`, `orders/adapter`), unless the nested-subsystem check reports it → move its classes into the layer they belong to
 - external entry point (protocol handler, transport adapter, UI event handler, CLI entry) outside boundary — a composition root the stack skill declares outside the BCs (e.g. `App` in `java-cli-app`, `main` in `java-cli-script`) is not a finding as long as it only wires controls and calls one boundary; logic or argument parsing in it is
-- upward dependency, inside a BC or across BCs: entity → control or boundary, control → boundary
-- boundary using another BC's boundary → use that BC's control or entity
+- upward dependency, inside a BC or across BCs of the same system: entity → control or boundary, control → boundary
+- boundary using the boundary of another BC of the same system → use that BC's control or entity
+- host using a subsystem's control or entity → call one of the subsystem's boundaries
+- host boundary or entity calling a subsystem → call it from a control
+- subsystem using its host → remove the reference; the host passes in what the subsystem needs
 - outbound client to an external system (remote API, message producer, third-party service) in a boundary or in a top-level `adapter` / `infrastructure` package → own and wrap it in a control of the BC that needs it
 - cross-cutting wrapper (transaction, authorization check, request/response mapping) in control or entity
 - anemic entity: state only, its behavior lives in a control → `?` move the behavior into the entity
@@ -73,6 +86,7 @@ Naming, members — operations visible outside their type, their parameters, and
 
 Extension — variation points no requirement states (`/bce`: regenerate, don't extend):
 - abstraction with exactly one realization outside the tests — an interface with one implementation, an abstract type with one subtype → `?` fold it into the realization; a type the runtime implements (a declarative client or repository the stack skill requires as an interface) is not a finding
+- host type that only forwards to a subsystem's boundary → `?` call the boundary directly
 - parameter of an operation visible outside its type for which every caller passes the same value → `?` inline the value and drop the parameter
 
 ## Output
@@ -89,11 +103,12 @@ pre-existing: 3 (run full)
 - header: mode, baseline or path, file count (diff) or BC count (full), finding count
 - one line per finding: severity, category (`carving|layer|naming|extension`), location, defect → fix; ~100 characters max
 - severity: `✗` rule violation, `?` judgment call, as marked in Checks
-- location: path below the top-level package without file extension, a directory for a package, `Type.member` for a member; `:line` appended when the defect is one reference
+- location: path below the top-level package without file extension, a directory for a package, `Type.member` for a member; `:line` appended when the defect is one reference; a location inside a subsystem is prefixed with its name: `zdb:recovery/boundary/Databases`
 - fix: one, chosen from the alternatives a check offers
 - order: carving, layer, naming (BCs, then classes, then members), extension — carving errors make layer findings moot
 - `full` adds, after the header, one BC map line, `+` joining several targets: `BCs: billing→orders+customers, orders→customers, customers`
 - `full` adds one cohesion line, per BC `internal/cross-BC` references, `?` marking a BC with a ratio or folder finding: `cohesion: orders 14/3 · customers 9/1 · billing 2/7 ?`
+- `full` adds, only when there is a subsystem, one line naming the edges from the host: `subsystems: zdb (memory→sessions)`; the BC count, map line, and cohesion line cover the host only
 - `full` with `path`: BC count, map line, and cohesion line cover only the BCs `path` contains or lies in; edge targets outside them are still named
 - clean is one line: `bce-reviewer full: clean (5 BCs)`
 
