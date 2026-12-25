@@ -50,7 +50,7 @@ only when a real cross-BC concern appears; a one-BC system needs none beyond the
 
 - **Mission** — the `>` one-liner under the title, the only mandatory line.
 - **Vision** *(optional)* — one aspirational sentence. Rationale, not contract: no `Sn`, no test, the single non-verifiable line in the doc. May be proposed by `/sbce new` from a README seed; the human accepts or edits.
-- **Components** — this system's concrete wiring: which BC may call which, which integration events cross boundaries (`/bce` owns the generic layering).
+- **Components** — this system's concrete wiring: which BC may call which, which integration events cross boundaries (`/bce` owns the generic layering), which BC or RP may call which subsystem and through which of its BCs.
 - **System invariants** — cross-cutting EARS `shall` statements, id `Sn`, each tested.
 - **Ubiquitous language** — shared domain nouns defined once, so each BC's `## Entities` stays terse.
 - **Decisions** *(optional)* — append-only `Dn — <choice>. _(why: …; rejected: …)_`, superseded never edited; rationale, no test. Litmus: testable behaviour → EARS statement; standing project rule → README `## Conventions`; point-in-time choice with rejected alternatives → `Dn`. A one-BC decision lives in that BC's doc under the same rules.
@@ -60,12 +60,32 @@ only when a real cross-BC concern appears; a one-BC system needs none beyond the
 Never duplicate a BC's one-liner — a hand-typed BC index drifts; the gap is read, not stored. A BC
 map is **generated** from the per-BC docs.
 
+## Subsystems
+
+A subsystem (`/bce`) is a system of its own inside the host and keeps its own docs: a spec per BC and
+a system doc in its base package, with its own `## Components`, `Sn`, `Dn`, language, and `Stack`.
+Neither system doc repeats the other. The host's holds two things:
+
+- **The call** — one `## Components` line naming the calling component, the subsystem, and the BC it is called through: "`memory` may call the subsystem `zdb` through `jdbc`; never the reverse". The line is required even where the code shows no reference, such as a call through a platform API (a JDBC address).
+- **The embedding** — one `Dn` naming the origin and the copied version; a later copy is a new `Dn` that supersedes it.
+
+**Names.** A BC name is unique within one system. `/sbce apply schema` means the host's BC; a
+subsystem's BC is named with its subsystem: `/sbce apply schema in zdb`. Both modes then
+work with the subsystem's system doc, base package, and stack.
+
+**Host as actor.** To a subsystem, the host is an actor outside the system, so an op only the host
+calls is a valid op.
+
+**Shrinking.** Removing functionality the host does not need starts at the spec: the user removes the
+op and its statements there, their ids retire, and `apply` reports the methods and tests left behind
+as drift to delete.
+
 ## Top-level README (optional projection)
 
 An **optional** repo-root `README.md` — a human on-ramp that is a **projection of the specs, not a
 source of truth**. Author from `references/readme-template.md`. Two slices, handled oppositely:
 
-- **Generated** (never hand-edited), fenced by `<!-- sbce:generated:start -->` / `<!-- sbce:generated:end -->`: Mission + Vision, a BC map of the BCs (name, `>` one-liner, link to its `package-info`; an RP is omitted), and a Mermaid `flowchart` of the **declared** `## Components` wiring — projection, never inference from code; no `## Components` → omit the diagram. `apply` regenerates this slice; no markers → README untouched.
+- **Generated** (never hand-edited), fenced by `<!-- sbce:generated:start -->` / `<!-- sbce:generated:end -->`: Mission + Vision, a BC map of the BCs (name, `>` one-liner, link to its `package-info`; an RP is omitted), one line per subsystem (name, mission, link to its system doc; its BCs are omitted), and a Mermaid `flowchart` of the **declared** `## Components` wiring — projection, never inference from code; no `## Components` → omit the diagram. `apply` regenerates this slice; no markers → README untouched.
 - **Hand-maintained** (outside the markers, so it can't drift): `## Conventions` — project-specific, **non-behavioral** standards ("money is always cents"), declared not verified, no `Sn`, distinct from a tested system invariant and from a `Dn` — plus build/run/test delegated to the stack skill and free-form meta. This prose is also the **inception seed** `/sbce new` (no argument) reads, never rewrites.
 
 ## Determinism boundary
@@ -159,11 +179,11 @@ brief it is inception input, not a source of truth.
 
 **Feature description** (`/sbce new "let a customer check out a cart"`):
 
-1. Scan existing BCs — read their package docs for responsibilities (and the system doc's `## Decisions`, see above).
-2. **Propose** a BC set — each tagged **new** (coin a single lowercase noun) or **extend-existing**, each with the one-line responsibility it owns.
+1. Scan existing BCs — read their package docs for responsibilities (and the system doc's `## Decisions`, see above). Read a subsystem's specs too: functionality one of its BCs declares is called, never specified again in the host.
+2. **Propose** a BC set — each tagged **new** (coin a single lowercase noun) or **extend-existing**, each with the one-line responsibility it owns. Never propose a subsystem, and extend a subsystem's BC only when the user names it.
 3. **Confirm the carving before any write** — decomposition has no test oracle, so the human approves the BC set (a brief's `## Capability` / `## Capabilities` is that approval).
 4. Realise each entry via the BC-name steps: **new** → fresh doc + dirs; **extend-existing** → add ops / requirements to its **single** existing doc, never a second spec.
-5. If the carving introduces cross-BC wiring (a call, a shared noun, a system invariant), record it in the system doc — user-confirmed.
+5. If the carving introduces cross-BC wiring (a call, a call to a subsystem, a shared noun, a system invariant), record it in the system doc — user-confirmed.
 6. A carving or stack choice the user confirmed **against** a proposed alternative is a decision — offer to record it as a `Dn`; never record one silently (a brief's `record:` lines are already confirmed; a system brief's notes for `/sbce new` are not).
 
 **README seed** (`/sbce new`, no argument):
@@ -175,7 +195,7 @@ brief it is inception input, not a source of truth.
 Guard: one capability ≡ one BC — output is 1..N package-doc specs, never a persisted feature artifact.
 
 Guard: every spec, and every op added to one, answers an actor outside the system — a person, an
-external system, a schedule. Functionality only other components call is an RP: on any path, a brief
+external system, a schedule, for a subsystem also its host. Functionality only other components call is an RP: on any path, a brief
 included, write no spec and no op for it, say so, and leave it to `apply`.
 
 ### apply — converge
@@ -191,6 +211,7 @@ Make reality match the declared spec — the "make it so" step. Idempotent.
    - **spec → code** (this skill closes it): each undeclared boundary op → a `boundary` method; each untested statement id `Rn.m` → a traceable test via `/ears-tests` (it owns the test shape); then write code to pass them. Invoke `/bce` (invariants) + the stack skill (idioms).
    - **code → spec** (surface, never auto-author): a `boundary` method with no declared op, a test tracing an id no statement carries, an `entity` type absent from `## Entities` — report each as drift and keep closing the spec → code gap; drift blocks the converged verdict, nothing else. The user decides: declare it (`/sbce new` / extend the doc), adopt it from the code with one confirmation (`/code-to-sbce`), or delete the orphan. Never edit the spec to match code.
    - **other components**: closing the gap may add or change `control` or `entity` in another BC or RP — never a spec or `boundary` — and a new RP is proposed before it is created, named after the concern the BCs use it for, then gets its package doc (shape: "Spec ↔ BC mapping"). Where the system doc declares `## Components`: never add a call it forbids; a call it does not declare is reported like drift — the user declares it there or removes the call. Never edit the system doc to match code. Green covers every component's tests.
+   - **subsystems**: converging a host BC never changes a subsystem — call the BC the host's `## Components` names; where its ops do not suffice, stop and report the missing op, the user declares it with `/sbce new <bc-name> in <subsystem>`. An undeclared call to a subsystem is reported like any other undeclared call. Green covers the subsystem's tests as well.
 5. Re-run. Repeat 3–5, bounded to **≤3 passes**, then surface remaining failures/drift to the user.
 6. If the README carries `sbce:generated` markers, regenerate that slice from the system doc + package docs; touch nothing outside the markers.
 
