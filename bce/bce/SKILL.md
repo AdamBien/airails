@@ -38,7 +38,7 @@ description: Generic, composable architecture rules for the Boundary-Control-Ent
 ## Subsystems
 
 - a subsystem is a complete BCE system inside another application, the host: its own top-level package beside the host's (`[ORGANIZATION].[SUBSYSTEM]` next to `[ORGANIZATION].[PROJECT]`), never nested in it, with its own components, specs, and tests
-- the term is UML's: `«subsystem»` marks a component of a large system that others reach through its provided interfaces; here those are the boundaries of its BCs
+- the term is UML's, the meaning narrower: UML's `«subsystem»` is any larger part of a system, at any level of nesting; here it is always a complete system of its own, and the boundaries of its BCs are its provided interfaces — no interface, facade, or adapter is added for the host
 - to a subsystem, the host is an actor outside the system: a control of the host calls the subsystem's boundaries, never its control or entity; the subsystem never calls the host
 - a set of related components is not a subsystem; without a top-level package of its own it is only a grouping, and no rule depends on it
 - most applications have none: a new responsibility is a component, not a subsystem
