@@ -1,6 +1,6 @@
 ---
 name: bce
-description: Generic, composable architecture rules for the Boundary-Control-Entity (BCE/ECB) pattern — business components, layer responsibilities, package structure, and cross-component relationships. Technology-neutral; meant to be composed with language- or framework-specific skills (e.g. microprofile-server, web-components, aws-cdk, java-cli-app). Use when creating, generating, scaffolding, writing, or reviewing code organized as business components with boundary/control/entity layers. Triggers on "BCE", "ECB", "Boundary-Control-Entity", "business component", "realization package", "BC layout", "BC structure", "boundary layer", "control layer", "entity layer", or requests to organize, package, refactor, or review code along BCE lines.
+description: Generic, composable architecture rules for the Boundary-Control-Entity (BCE/ECB) pattern — business components, layer responsibilities, package structure, and cross-component relationships. Technology-neutral; meant to be composed with language- or framework-specific skills (e.g. microprofile-server, web-components, aws-cdk, java-cli-app). Use when creating, generating, scaffolding, writing, or reviewing code organized as business components with boundary/control/entity layers. Triggers on "BCE", "ECB", "Boundary-Control-Entity", "business component", "realization package", "subsystem", "BC layout", "BC structure", "boundary layer", "control layer", "entity layer", or requests to organize, package, refactor, or review code along BCE lines.
 ---
 
 ## Principles
@@ -17,12 +17,12 @@ description: Generic, composable architecture rules for the Boundary-Control-Ent
 - a realization package (RP) is realization without specification: control and/or entity, never a boundary, because nothing outside the system calls it — only BCs and other RPs do; it follows the same layer, dependency, naming, and documentation rules; "component" below means a BC or an RP
 - specification and realization are UML's terms: a realization fulfils the contract its specification states, and callers depend on the specification alone; the idea is borrowed, not the notation — the boundary is a layer, not an interface, and neither a BC nor an RP gets an interface per class
 - dependencies point downward only: boundary may use control and entity, control may use entity; never upward
-- the direction holds across components: boundary and control may use another component's control and entity, an entity only another component's entity; a BC's boundary is never used by another component — it is the entry point from outside the system, not an inter-component API
+- the direction holds across components: boundary and control may use another component's control and entity, an entity only another component's entity; a BC's boundary is never used by another component of the same system — it is the entry point from outside the system, not an inter-component API
 
 ## Package / Directory Structure
 
 - path: `[ORGANIZATION].[PROJECT].[COMPONENT].[boundary|control|entity]` — the component a BC or an RP, an RP without `boundary`; the top-level package reflects the application's name or responsibility
-- components are direct children of the top-level package; `boundary`, `control`, `entity` appear only inside a component — unlike package-by-layer, where technical packages (`controllers`, `services`, `repositories`, `components`) form the top level and one responsibility is spread across them
+- components are direct children of their system's top-level package; `boundary`, `control`, `entity` appear only inside a component — unlike package-by-layer, where technical packages (`controllers`, `services`, `repositories`, `components`) form the top level and one responsibility is spread across them
 - reserve the top-level package for trivial single-class plumbing; anything with domain or protocol semantics, more than one operation, or expected growth is a component
 
 ## Business Components (BC) and Realization Packages (RP)
@@ -34,6 +34,14 @@ description: Generic, composable architecture rules for the Boundary-Control-Ent
 - place an operation by GRASP Information Expert: it belongs to the component, and within it the layer, that holds the data it needs — behavior on one entity's state in that entity, orchestration across entities or components in control, protocol adaptation in the boundary; never in a layer that has to fetch everything first
 - the other GRASP patterns do not override the rules here: Indirection and Protected Variations do not license interfaces, ports, or adapter packages (see Naming and Control Layer); Pure Fabrication is admitted only as an RP, and the RP is still named after the domain concern, never after the fabrication
 - create new components with minimal logic and essential fields only
+
+## Subsystems
+
+- a subsystem is a complete BCE system inside another application, the host: its own top-level package beside the host's (`[ORGANIZATION].[SUBSYSTEM]` next to `[ORGANIZATION].[PROJECT]`), never nested in it, with its own components, specs, and tests
+- the term is UML's: `«subsystem»` marks a component of a large system that others reach through its provided interfaces; here those are the boundaries of its BCs
+- to a subsystem, the host is an actor outside the system: a control of the host calls the subsystem's boundaries, never its control or entity; the subsystem never calls the host
+- a set of related components is not a subsystem; without a top-level package of its own it is only a grouping, and no rule depends on it
+- most applications have none: a new responsibility is a component, not a subsystem
 
 ## Boundary Layer
 
