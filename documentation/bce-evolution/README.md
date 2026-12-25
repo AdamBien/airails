@@ -5,7 +5,8 @@ An [AIrails.dev](https://airails.dev) skill animating how the business component
 ## Scope
 
 - One frame per structural change on the first-parent line: a component added, removed, promoted from RP to BC or demoted, a cross-component dependency added or removed. Commits that only change code inside components produce no frame
-- Components are detected from the BCE directory layout (`[COMPONENT]/boundary|control|entity`), dependencies from Java/Kotlin imports and relative JavaScript/TypeScript imports into another component; a dependency into another component's boundary is flagged
+- Components are detected from the BCE directory layout (`[COMPONENT]/boundary|control|entity`), dependencies from Java/Kotlin imports and relative JavaScript/TypeScript imports into another component; a dependency the `bce` rules forbid is flagged with its reason
+- An embedded subsystem — a sibling of the application's top-level package with components of its own — is one opaque node; a control calling its boundary is legitimate, any other access is flagged
 - Test, system-test (`-st`), build and dependency trees are ignored
 - The page keeps a fixed layout across frames, so nodes never jump; it offers play, a slider, keyboard navigation, a per-commit change list, dark mode, and draggable nodes, with no external resources
 - `-md` writes the frames as a Markdown document — index table, one section per frame with its changes and the component graph after the commit in [outline](../outline) line shape — the text equivalent of the page for a README, an ADR, or an agent without a browser

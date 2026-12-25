@@ -6,7 +6,7 @@
 interface Boundary {
 
     String NAME = MethodHandles.lookup().lookupClass().getEnclosingClass().getName();
-    String VERSION = "2026-12-05.1";
+    String VERSION = "2026-12-25.1";
     String DEFAULT_OUTPUT = "bce-evolution.html";
 
     static void run(List<String> args) throws Exception {
@@ -115,7 +115,8 @@ interface Boundary {
                   -version        show version
 
                 One frame per first-parent commit that adds, removes, promotes, or demotes a
-                component or changes a cross-component dependency. Commits before the first
+                component or changes a cross-component dependency. A subsystem, a sibling of the
+                application's top-level package, is one component. Commits before the first
                 component and test, system-test (-st) and build trees are ignored.
                 """.formatted(NAME, DEFAULT_OUTPUT);
     }
@@ -221,51 +222,40 @@ interface Control {
         Pattern JAVA_IMPORT = Pattern.compile("^\\s*import\\s+(static\\s+)?([\\w.]+)", Pattern.MULTILINE);
         Pattern SCRIPT_IMPORT = Pattern.compile("(?:from|import)\\s*\\(?\\s*[\"']([^\"']+)[\"']");
 
-        static Entity.Snapshot snapshot(List<Entity.TreeEntry> tree, Blobs blobs) throws IOException {
+        static Entity.Census census(List<Entity.TreeEntry> tree, Blobs blobs) throws IOException {
             var files = tree.stream()
                     .map(Entity.SourceFile::of)
                     .flatMap(Optional::stream)
                     .toList();
-            var byDirectory = files.stream()
-                    .collect(Collectors.groupingBy(Entity.SourceFile::componentDir, TreeMap::new, Collectors.toList()));
-            var components = new TreeMap<String, Entity.Component>();
-            var directories = new TreeMap<String, String>();
-            byDirectory.forEach((directory, members) -> register(directory, members, components, directories));
-            var edges = new TreeMap<String, Entity.Edge>();
+            var sites = new TreeMap<String, Entity.Site>();
+            files.stream()
+                    .collect(Collectors.groupingBy(Entity.SourceFile::componentDir))
+                    .forEach((directory, members) -> sites.put(directory, Entity.Site.of(members)));
+            var links = new HashSet<Entity.Link>();
             for (var file : files) {
                 for (var reference : blobs.references(file)) {
-                    resolve(reference, file, directories)
-                            .filter(target -> !target.id().equals(directories.get(file.componentDir())))
-                            .ifPresent(target -> link(directories.get(file.componentDir()), target, edges));
+                    resolve(reference, file, sites.keySet())
+                            .filter(target -> !target.directory().equals(file.componentDir()))
+                            .map(target -> new Entity.Link(file.componentDir(), file.layer(), target.directory(), target.layer()))
+                            .ifPresent(links::add);
                 }
             }
-            return new Entity.Snapshot(components, edges);
+            return new Entity.Census(sites, links);
         }
 
-        static void register(String directory, List<Entity.SourceFile> members, Map<String, Entity.Component> components, Map<String, String> directories) {
-            var component = Entity.Component.of(members);
-            components.merge(component.id(), component, Entity.Component::merge);
-            directories.put(directory, component.id());
-        }
-
-        static void link(String from, Entity.Target target, Map<String, Entity.Edge> edges) {
-            var edge = new Entity.Edge(from, target.id(), target.layer().equals("boundary"));
-            edges.merge(edge.key(), edge, Entity.Edge::merge);
-        }
-
-        static Optional<Entity.Target> resolve(Entity.Reference reference, Entity.SourceFile file, Map<String, String> directories) {
+        static Optional<Entity.Target> resolve(Entity.Reference reference, Entity.SourceFile file, Set<String> directories) {
             var candidate = reference.relative()
                     ? Path.of(file.path()).resolveSibling(reference.path()).normalize().toString()
                     : join(file.sourceRoot(), reference.path());
-            return directories.keySet().stream()
+            return directories.stream()
                     .filter(directory -> candidate.startsWith(directory + "/"))
                     .max(Comparator.comparingInt(String::length))
-                    .map(directory -> target(directories.get(directory), candidate.substring(directory.length() + 1)));
+                    .map(directory -> target(directory, candidate.substring(directory.length() + 1)));
         }
 
-        static Entity.Target target(String id, String rest) {
+        static Entity.Target target(String directory, String rest) {
             var slash = rest.indexOf('/');
-            return new Entity.Target(id, slash < 0 ? rest : rest.substring(0, slash));
+            return new Entity.Target(directory, slash < 0 ? rest : rest.substring(0, slash));
         }
 
         static String join(String root, String path) {
@@ -298,23 +288,79 @@ interface Control {
         }
     }
 
+    /// Finds the subsystems: packages with components beside the application's top-level
+    /// package, in the same source root. The decision is taken once over the whole history,
+    /// so a system keeps its role in every frame.
+    interface Subsystems {
+
+        static Map<String, String> names(Path repo, List<Entity.Sighting> sightings) {
+            var names = new HashMap<String, String>();
+            sightings.stream()
+                    .flatMap(sighting -> sighting.census().systems().stream())
+                    .distinct()
+                    .collect(Collectors.groupingBy(Entity.Home::neighbourhood, Collectors.toSet()))
+                    .values().stream()
+                    .filter(neighbours -> neighbours.size() > 1)
+                    .forEach(neighbours -> name(host(repo, neighbours, sightings), neighbours, sightings, names));
+            return names;
+        }
+
+        static void name(Entity.Home host, Set<Entity.Home> neighbours, List<Entity.Sighting> sightings, Map<String, String> names) {
+            neighbours.stream()
+                    .filter(system -> !system.equals(host))
+                    .filter(system -> sightings.stream().anyMatch(sighting -> sighting.census().systems().containsAll(List.of(host, system))))
+                    .forEach(system -> names.put(system.directory(), system.subsystemId()));
+        }
+
+        /// The host is still there at HEAD and named after the repository or its module;
+        /// without such a name it is the system that came first, then the largest one.
+        static Entity.Home host(Path repo, Set<Entity.Home> neighbours, List<Entity.Sighting> sightings) {
+            var head = sightings.getLast().census().systems();
+            return neighbours.stream()
+                    .min(Comparator.comparing((Entity.Home system) -> !head.contains(system))
+                            .thenComparing(system -> !system.namedAfter(repo.getFileName().toString()))
+                            .thenComparing(system -> first(system, sightings))
+                            .thenComparing(system -> -sightings.get(first(system, sightings)).census().files(system))
+                            .thenComparing(Entity.Home::directory))
+                    .orElseThrow();
+        }
+
+        static int first(Entity.Home system, List<Entity.Sighting> sightings) {
+            return IntStream.range(0, sightings.size())
+                    .filter(i -> sightings.get(i).census().systems().contains(system))
+                    .findFirst()
+                    .orElseThrow();
+        }
+    }
+
     interface History {
 
         static List<Entity.Frame> frames(Path repo, List<Entity.Commit> commits, Blobs blobs) throws IOException {
-            var snapshots = new ArrayList<Entity.Frame>();
-            var previous = Entity.Snapshot.EMPTY;
+            var sightings = new ArrayList<Entity.Sighting>();
+            var previous = Entity.Census.EMPTY;
             for (var commit : commits) {
-                var snapshot = Scan.snapshot(Git.tree(repo, commit.sha()), blobs);
-                if (snapshot.isEmpty() && snapshots.isEmpty()) {
+                var census = Scan.census(Git.tree(repo, commit.sha()), blobs);
+                if (census.sameStructure(previous)) {
                     continue;
                 }
+                sightings.add(new Entity.Sighting(commit, census));
+                previous = census;
+            }
+            return withChanges(withoutSingleModule(distinct(sightings, Subsystems.names(repo, sightings))));
+        }
+
+        static List<Entity.Frame> distinct(List<Entity.Sighting> sightings, Map<String, String> subsystems) {
+            var frames = new ArrayList<Entity.Frame>();
+            var previous = Entity.Snapshot.EMPTY;
+            for (var sighting : sightings) {
+                var snapshot = sighting.census().snapshot(subsystems);
                 if (snapshot.sameStructure(previous)) {
                     continue;
                 }
-                snapshots.add(new Entity.Frame(commit, snapshot, List.of()));
+                frames.add(new Entity.Frame(sighting.commit(), snapshot, List.of()));
                 previous = snapshot;
             }
-            return withChanges(withoutSingleModule(snapshots));
+            return frames;
         }
 
         /// A repository with one module carries its name on every component id; dropping it
@@ -373,14 +419,17 @@ interface Control {
         }
 
         static String component(Entity.Component component) {
-            return "{\"id\":%s,\"kind\":%s,\"layers\":[%s],\"files\":%d}".formatted(
+            return "{\"id\":%s,\"kind\":%s,\"%s\":[%s],\"files\":%d}".formatted(
                     string(component.id()), string(component.kind().name()),
-                    component.layers().stream().map(Json::string).collect(Collectors.joining(",")),
+                    component.kind() == Entity.Kind.SUBSYSTEM ? "components" : "layers",
+                    component.parts().stream().map(Json::string).collect(Collectors.joining(",")),
                     component.files());
         }
 
         static String edge(Entity.Edge edge) {
-            return "{\"from\":%s,\"to\":%s,\"violation\":%b}".formatted(string(edge.from()), string(edge.to()), edge.violation());
+            return "{\"from\":%s,\"to\":%s,\"violation\":%b,\"reasons\":[%s]}".formatted(
+                    string(edge.from()), string(edge.to()), edge.violation(),
+                    edge.violations().stream().map(violation -> string(violation.text())).collect(Collectors.joining(",")));
         }
 
         static String change(Entity.Change change) {
@@ -428,13 +477,17 @@ interface Control {
         }
 
         static String index(List<Entity.Frame> frames) {
-            var table = new StringBuilder("| # | Date | Commit | Subject | BCs | RPs | Dependencies |\n|---|---|---|---|---|---|---|\n");
+            var subsystems = frames.stream().anyMatch(frame -> frame.snapshot().count(Entity.Kind.SUBSYSTEM) > 0);
+            var table = new StringBuilder(subsystems
+                    ? "| # | Date | Commit | Subject | BCs | RPs | Subsystems | Dependencies |\n|---|---|---|---|---|---|---|---|\n"
+                    : "| # | Date | Commit | Subject | BCs | RPs | Dependencies |\n|---|---|---|---|---|---|---|\n");
             IntStream.range(0, frames.size()).forEach(i -> {
                 var frame = frames.get(i);
                 var snapshot = frame.snapshot();
-                table.append("| %d | %s | `%s` | %s | %d | %d | %d |\n".formatted(
+                table.append("| %d | %s | `%s` | %s | %d | %d | %s%d |\n".formatted(
                         i + 1, frame.commit().date(), frame.commit().shortSha(), cell(frame.commit().subject()),
-                        snapshot.count(Entity.Kind.BC), snapshot.count(Entity.Kind.RP), snapshot.edges().size()));
+                        snapshot.count(Entity.Kind.BC), snapshot.count(Entity.Kind.RP),
+                        subsystems ? snapshot.count(Entity.Kind.SUBSYSTEM) + " | " : "", snapshot.edges().size()));
             });
             return table.append('\n').toString();
         }
@@ -444,10 +497,11 @@ interface Control {
             var snapshot = frame.snapshot();
             var section = new StringBuilder();
             section.append("## Frame %d — %s — %s\n\n".formatted(number, commit.date(), commit.subject()));
-            section.append("`%s` by %s%s · %s, %s, %s\n\n".formatted(
+            section.append("`%s` by %s%s · %s, %s, %s%s\n\n".formatted(
                     commit.shortSha(), commit.author(), tags(commit),
                     Entity.Report.plural((int) snapshot.count(Entity.Kind.BC), "BC", "BCs"),
                     Entity.Report.plural((int) snapshot.count(Entity.Kind.RP), "RP", "RPs"),
+                    Entity.Report.subsystems(snapshot),
                     Entity.Report.plural(snapshot.edges().size(), "dependency", "dependencies")));
             section.append("Changes:\n\n");
             if (frame.changes().isEmpty()) {
@@ -468,10 +522,10 @@ interface Control {
             var kind = component.kind() == Entity.Kind.RP ? " (RP)" : "";
             var dependencies = snapshot.edges().values().stream()
                     .filter(edge -> edge.from().equals(component.id()))
-                    .map(edge -> edge.to() + (edge.violation() ? " (into the boundary)" : ""))
+                    .map(edge -> edge.to() + edge.remark())
                     .collect(Collectors.joining(", "));
             return "- %s%s — %s; %s%s\n".formatted(
-                    component.id(), kind, String.join(", ", component.layers()),
+                    component.id(), kind, (component.kind() == Entity.Kind.SUBSYSTEM ? "components " : "") + String.join(", ", component.parts()),
                     Entity.Report.plural(component.files(), "file", "files"),
                     dependencies.isEmpty() ? "" : " → " + dependencies);
         }
@@ -502,20 +556,20 @@ interface Control {
                 :root {
                   color-scheme: light dark;
                   --bg: #f6f7f9; --fg: #1b1d21; --muted: #646a73; --panel: #ffffff; --line: #d9dde3;
-                  --bc-fill: #dae8fc; --bc-stroke: #6c8ebf; --edge: #7b818a;
+                  --bc-fill: #dae8fc; --bc-stroke: #6c8ebf; --subsystem-fill: #f5f5f5; --subsystem-stroke: #666666; --edge: #7b818a;
                   --added: #2e8b57; --removed: #c0392b; --changed: #d68a00; --accent: #6c8ebf;
                 }
                 @media (prefers-color-scheme: dark) {
                   :root:not([data-theme="light"]) {
                     --bg: #141618; --fg: #e9eaec; --muted: #9aa0a8; --panel: #1d2024; --line: #30343a;
-                    --bc-fill: #2b3a55; --bc-stroke: #8fb0e0; --edge: #9aa0a8;
+                    --bc-fill: #2b3a55; --bc-stroke: #8fb0e0; --subsystem-fill: #33373d; --subsystem-stroke: #a9afb7; --edge: #9aa0a8;
                     --added: #5ccb8a; --removed: #ef6b5c; --changed: #f0b23a; --accent: #8fb0e0;
                     color-scheme: dark;
                   }
                 }
                 :root[data-theme="dark"] {
                   --bg: #141618; --fg: #e9eaec; --muted: #9aa0a8; --panel: #1d2024; --line: #30343a;
-                  --bc-fill: #2b3a55; --bc-stroke: #8fb0e0; --edge: #9aa0a8;
+                  --bc-fill: #2b3a55; --bc-stroke: #8fb0e0; --subsystem-fill: #33373d; --subsystem-stroke: #a9afb7; --edge: #9aa0a8;
                   --added: #5ccb8a; --removed: #ef6b5c; --changed: #f0b23a; --accent: #8fb0e0;
                   color-scheme: dark;
                 }
@@ -552,11 +606,14 @@ interface Control {
                 footer { padding-block: 0 1rem; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); color: var(--muted); font-size: .85rem; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
                 footer i { display: inline-block; width: .9em; height: .9em; vertical-align: -0.1em; margin-right: .3em; border: 1.5px solid var(--bc-stroke); background: var(--bc-fill); }
                 footer i.bc { border-radius: 4px; }
+                footer i.subsystem { border-radius: 4px; border-color: var(--subsystem-stroke); background: var(--subsystem-fill); }
+                [hidden] { display: none !important; }
                 footer i.added { border-color: var(--added); border-width: 2.5px; }
                 footer i.removed { border-color: var(--removed); border-style: dashed; }
                 footer i.changed { border-color: var(--changed); border-width: 2.5px; }
                 footer i.violation { width: 1.4em; height: 0; border-width: 0 0 2px; border-style: dotted; border-color: var(--edge); background: none; vertical-align: .25em; }
                 .node rect { fill: var(--bc-fill); stroke: var(--bc-stroke); stroke-width: 1.5; transition: stroke .3s, rx .3s; }
+                .node[data-kind=SUBSYSTEM] rect { fill: var(--subsystem-fill); stroke: var(--subsystem-stroke); }
                 .node text { fill: var(--fg); font-size: 14px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
                 .node { cursor: grab; transition: opacity .4s; }
                 .node:active { cursor: grabbing; }
@@ -609,6 +666,7 @@ interface Control {
                     <div class="stats">
                       <div><b id="bcs">0</b><span>BCs</span></div>
                       <div><b id="rps">0</b><span>RPs</span></div>
+                      <div data-subsystems hidden><b id="subsystems">0</b><span>subsystems</span></div>
                       <div><b id="deps">0</b><span id="deps-label">dependencies</span></div>
                     </div>
                     <h2>Changes in this commit</h2>
@@ -618,10 +676,11 @@ interface Control {
                 <footer>
                   <span><i class="bc"></i>business component</span>
                   <span><i></i>realization package</span>
+                  <span data-subsystems hidden><i class="subsystem"></i>subsystem</span>
                   <span><i class="bc added"></i>added</span>
                   <span><i class="bc removed"></i>removed</span>
                   <span><i class="bc changed"></i>kind changed</span>
-                  <span><i class="violation"></i>dependency into a boundary</span>
+                  <span><i class="violation"></i>dependency the BCE rules forbid</span>
                   <span>drag nodes to rearrange</span>
                 </footer>
                 <script id="data" type="application/json">__DATA__</script>
@@ -650,6 +709,9 @@ interface Control {
                   };
                   order.forEach(id => rankOf(id, []));
 
+                  const MARK = ' (subsystem)';
+                  const label = id => id.endsWith(MARK) ? '«subsystem» ' + id.slice(0, -MARK.length) : id;
+                  document.querySelectorAll('[data-subsystems]').forEach(e => { e.hidden = !order.some(id => id.endsWith(MARK)); });
                   const width = id => Math.max(120, 28 + id.length * 8.5);
                   const rowMap = new Map();
                   order.forEach(id => { if (!rowMap.has(rank[id])) rowMap.set(rank[id], []); rowMap.get(rank[id]).push(id); });
@@ -684,7 +746,7 @@ interface Control {
                     const g = el('g', { class: 'node', 'data-state': 'absent' });
                     const rect = el('rect', { width: pos[id].w, height: NODE_H });
                     const text = el('text', { x: pos[id].w / 2, y: NODE_H / 2 });
-                    text.textContent = id;
+                    text.textContent = label(id);
                     const title = el('title');
                     g.append(title, rect, text);
                     g.setAttribute('transform', translate(id));
@@ -750,16 +812,18 @@ interface Control {
                       g.dataset.state = n ? (b ? (b.kind !== n.kind ? 'changed' : 'present') : 'added') : (b ? 'removed' : 'absent');
                       const shown = n || b;
                       if (shown) {
-                        const radius = shown.kind === 'BC' ? 10 : 0;
+                        const radius = shown.kind === 'RP' ? 0 : 10;
+                        g.dataset.kind = shown.kind;
                         g.children[1].setAttribute('rx', radius);
                         g.children[1].setAttribute('ry', radius);
-                        titleEls[id].textContent = id + ' (' + shown.kind + '): ' + shown.layers.join(', ') + ', ' + shown.files + ' file' + (shown.files === 1 ? '' : 's');
+                        titleEls[id].textContent = (shown.kind === 'SUBSYSTEM' ? label(id) : id + ' (' + shown.kind + ')') + ': ' + (shown.layers || shown.components).join(', ') + ', ' + shown.files + ' file' + (shown.files === 1 ? '' : 's');
                       }
                     });
                     const nowE = edgeKeys(f.edges), beforeE = edgeKeys(p.edges);
                     Object.keys(edgeEls).forEach(key => {
                       const n = nowE[key], b = beforeE[key];
                       edgeEls[key].dataset.state = n ? (b ? 'present' : 'added') : (b ? 'removed' : 'absent');
+                      if (n || b) edgeEls[key].dataset.violation = (n || b).violation;
                     });
                     slider.value = current;
                     $('counter').textContent = (current + 1) + ' / ' + frames.length;
@@ -767,6 +831,7 @@ interface Control {
                     $('meta').innerHTML = f.date + ' &middot; <code>' + f.sha.slice(0, 7) + '</code> &middot; ' + escape(f.author);
                     $('bcs').textContent = f.components.filter(c => c.kind === 'BC').length;
                     $('rps').textContent = f.components.filter(c => c.kind === 'RP').length;
+                    $('subsystems').textContent = f.components.filter(c => c.kind === 'SUBSYSTEM').length;
                     $('deps').textContent = f.edges.length;
                     $('deps-label').textContent = f.edges.length === 1 ? 'dependency' : 'dependencies';
                     const list = $('changes');
@@ -955,9 +1020,145 @@ interface Entity {
         }
     }
 
-    enum Kind { BC, RP }
+    enum Kind { BC, RP, SUBSYSTEM }
 
-    record Component(String id, String module, Kind kind, SortedSet<String> layers, int files) {
+    /// The top-level package of a system: the directory its components are children of.
+    record Home(String directory, String sourceRoot, String module) {
+
+        String name() {
+            return this.directory.substring(this.directory.lastIndexOf('/') + 1);
+        }
+
+        /// Systems with the same parent package in the same source root are neighbours.
+        String neighbourhood() {
+            return this.sourceRoot + ":" + parent(this.directory);
+        }
+
+        boolean namedAfter(String repository) {
+            return name().equals(repository) || name().equals(this.module.substring(this.module.lastIndexOf('/') + 1));
+        }
+
+        String subsystemId() {
+            return (this.module.isEmpty() ? "" : this.module + "/") + name() + " (subsystem)";
+        }
+
+        static String parent(String directory) {
+            return directory.substring(0, Math.max(0, directory.lastIndexOf('/')));
+        }
+    }
+
+    /// A component where it was found; only packages can be the home of a system.
+    record Site(Component component, String name, Home home, boolean packaged) {
+
+        static Site of(List<SourceFile> members) {
+            var first = members.getFirst();
+            var home = new Home(Home.parent(first.componentDir()), first.sourceRoot(), first.module());
+            var packaged = first.language() == Language.JAVA && !home.directory().equals(first.sourceRoot());
+            return new Site(Component.of(members), first.componentName(), home, packaged);
+        }
+
+        Component within(String subsystem) {
+            return subsystem == null
+                    ? this.component
+                    : new Component(subsystem, this.component.module(), Kind.SUBSYSTEM, new TreeSet<>(Set.of(this.name)), this.component.files());
+        }
+    }
+
+    /// One reference between two component directories, with the layers at both ends.
+    record Link(String from, String fromLayer, String to, String toLayer) {}
+
+    /// Everything found in one commit, before it is known which systems are subsystems.
+    record Census(SortedMap<String, Site> sites, Set<Link> links) {
+
+        static final Census EMPTY = new Census(new TreeMap<>(), Set.of());
+
+        boolean sameStructure(Census other) {
+            return kinds().equals(other.kinds()) && this.links.equals(other.links);
+        }
+
+        Map<String, Kind> kinds() {
+            return this.sites.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, site -> site.getValue().component().kind()));
+        }
+
+        Set<Home> systems() {
+            return this.sites.values().stream().filter(Site::packaged).map(Site::home).collect(Collectors.toSet());
+        }
+
+        int files(Home system) {
+            return this.sites.values().stream()
+                    .filter(site -> site.home().equals(system))
+                    .mapToInt(site -> site.component().files())
+                    .sum();
+        }
+
+        Snapshot snapshot(Map<String, String> subsystems) {
+            var components = new TreeMap<String, Component>();
+            this.sites.values().stream()
+                    .map(site -> site.within(subsystem(site, subsystems)))
+                    .forEach(component -> components.merge(component.id(), component, Component::merge));
+            var edges = new TreeMap<String, Edge>();
+            this.links.stream()
+                    .map(link -> edge(link, subsystems))
+                    .filter(edge -> !edge.from().equals(edge.to()))
+                    .forEach(edge -> edges.merge(edge.key(), edge, Edge::merge));
+            return new Snapshot(components, edges);
+        }
+
+        static String subsystem(Site site, Map<String, String> subsystems) {
+            return site.packaged() ? subsystems.get(site.home().directory()) : null;
+        }
+
+        Edge edge(Link link, Map<String, String> subsystems) {
+            var from = this.sites.get(link.from());
+            var to = this.sites.get(link.to());
+            var caller = subsystem(from, subsystems);
+            var called = subsystem(to, subsystems);
+            return new Edge(from.within(caller).id(), to.within(called).id(), Violation.of(link, caller != null, called != null));
+        }
+    }
+
+    record Sighting(Commit commit, Census census) {}
+
+    /// What `/bce` forbids about a dependency between two components.
+    enum Violation {
+        INTO_BOUNDARY("into the boundary"),
+        PAST_BOUNDARY("past the boundary"),
+        NOT_FROM_CONTROL("not from a control"),
+        INTO_HOST("into the host");
+
+        final String text;
+
+        Violation(String text) {
+            this.text = text;
+        }
+
+        String text() {
+            return this.text;
+        }
+
+        static SortedSet<Violation> of(Link link, boolean fromSubsystem, boolean toSubsystem) {
+            var violations = new TreeSet<Violation>();
+            var intoBoundary = link.toLayer().equals("boundary");
+            if (!toSubsystem) {
+                if (fromSubsystem) {
+                    violations.add(INTO_HOST);
+                } else if (intoBoundary) {
+                    violations.add(INTO_BOUNDARY);
+                }
+                return violations;
+            }
+            if (!intoBoundary) {
+                violations.add(PAST_BOUNDARY);
+            }
+            if (!link.fromLayer().equals("control")) {
+                violations.add(NOT_FROM_CONTROL);
+            }
+            return violations;
+        }
+    }
+
+    /// The parts are the layers of a BC or RP and the components of a subsystem.
+    record Component(String id, String module, Kind kind, SortedSet<String> parts, int files) {
 
         static Component of(List<SourceFile> members) {
             var first = members.getFirst();
@@ -970,38 +1171,52 @@ interface Entity {
         }
 
         Component merge(Component other) {
-            var layers = new TreeSet<>(this.layers);
-            layers.addAll(other.layers);
-            return new Component(this.id, this.module, kind(layers), layers, this.files + other.files);
+            var parts = new TreeSet<>(this.parts);
+            parts.addAll(other.parts);
+            return new Component(this.id, this.module, this.kind == Kind.SUBSYSTEM ? this.kind : kind(parts), parts, this.files + other.files);
         }
 
         Component renamed(String id) {
-            return new Component(id, this.module, this.kind, this.layers, this.files);
+            return new Component(id, this.module, this.kind, this.parts, this.files);
+        }
+
+        String title() {
+            return this.kind == Kind.SUBSYSTEM ? this.id : this.id + " (" + this.kind + ")";
         }
     }
 
-    record Edge(String from, String to, boolean violation) {
+    record Edge(String from, String to, SortedSet<Violation> violations) {
 
         String key() {
             return this.from + ">" + this.to;
         }
 
+        boolean violation() {
+            return !this.violations.isEmpty();
+        }
+
+        String reasons() {
+            return this.violations.stream().map(Violation::text).collect(Collectors.joining(", "));
+        }
+
+        String remark() {
+            return violation() ? " (" + reasons() + ")" : "";
+        }
+
         Edge merge(Edge other) {
-            return new Edge(this.from, this.to, this.violation || other.violation);
+            var violations = new TreeSet<>(this.violations);
+            violations.addAll(other.violations);
+            return new Edge(this.from, this.to, violations);
         }
     }
 
     record Reference(boolean relative, String path) {}
 
-    record Target(String id, String layer) {}
+    record Target(String directory, String layer) {}
 
     record Snapshot(SortedMap<String, Component> components, SortedMap<String, Edge> edges) {
 
         static final Snapshot EMPTY = new Snapshot(new TreeMap<>(), new TreeMap<>());
-
-        boolean isEmpty() {
-            return this.components.isEmpty();
-        }
 
         boolean sameStructure(Snapshot other) {
             return kinds().equals(other.kinds()) && this.edges.equals(other.edges);
@@ -1020,7 +1235,7 @@ interface Entity {
                     .map(component -> component.renamed(strip(component.id(), prefix)))
                     .collect(Collectors.toMap(Component::id, component -> component, Component::merge, TreeMap::new));
             var edges = this.edges.values().stream()
-                    .map(edge -> new Edge(strip(edge.from(), prefix), strip(edge.to(), prefix), edge.violation()))
+                    .map(edge -> new Edge(strip(edge.from(), prefix), strip(edge.to(), prefix), edge.violations()))
                     .collect(Collectors.toMap(Edge::key, edge -> edge, Edge::merge, TreeMap::new));
             return new Snapshot(components, edges);
         }
@@ -1033,11 +1248,11 @@ interface Entity {
             var changes = new ArrayList<Change>();
             after.components.values().stream()
                     .filter(component -> !before.components.containsKey(component.id()))
-                    .map(component -> new Change(Change.Type.ADDED, component.id() + " (" + component.kind() + ")"))
+                    .map(component -> new Change(Change.Type.ADDED, component.title()))
                     .forEach(changes::add);
             before.components.values().stream()
                     .filter(component -> !after.components.containsKey(component.id()))
-                    .map(component -> new Change(Change.Type.REMOVED, component.id() + " (" + component.kind() + ")"))
+                    .map(component -> new Change(Change.Type.REMOVED, component.title()))
                     .forEach(changes::add);
             after.components.values().stream()
                     .filter(component -> before.components.containsKey(component.id()))
@@ -1054,8 +1269,8 @@ interface Entity {
                     .forEach(changes::add);
             after.edges.values().stream()
                     .filter(edge -> before.edges.containsKey(edge.key()))
-                    .filter(edge -> before.edges.get(edge.key()).violation() != edge.violation())
-                    .map(edge -> new Change(edge.violation() ? Change.Type.LINKED : Change.Type.UNLINKED, describe(edge) + (edge.violation() ? "" : " no longer into the boundary")))
+                    .filter(edge -> !before.edges.get(edge.key()).violations().equals(edge.violations()))
+                    .map(edge -> new Change(edge.violation() ? Change.Type.LINKED : Change.Type.UNLINKED, describe(edge) + (edge.violation() ? "" : " no longer " + before.edges.get(edge.key()).reasons())))
                     .forEach(changes::add);
             return changes;
         }
@@ -1066,7 +1281,7 @@ interface Entity {
         }
 
         static String describe(Edge edge) {
-            return edge.from() + " → " + edge.to() + (edge.violation() ? " (into the boundary)" : "");
+            return edge.from() + " → " + edge.to() + edge.remark();
         }
     }
 
@@ -1106,14 +1321,19 @@ interface Entity {
         static String frame(int number, Frame frame) {
             var commit = frame.commit();
             var snapshot = frame.snapshot();
-            var headline = "#%-3d %s  %s  %-" + SUBJECT_WIDTH + "s [%d BC, %d RP, %s]";
+            var headline = "#%-3d %s  %s  %-" + SUBJECT_WIDTH + "s [%d BC, %d RP, %s%s]";
             var lines = new ArrayList<String>();
             lines.add(headline.formatted(number, commit.date(), commit.shortSha(), subject(commit),
-                    snapshot.count(Kind.BC), snapshot.count(Kind.RP), plural(snapshot.edges().size(), "dependency", "dependencies")));
+                    snapshot.count(Kind.BC), snapshot.count(Kind.RP), subsystems(snapshot), plural(snapshot.edges().size(), "dependency", "dependencies")));
             frame.changes().stream()
                     .map(change -> "     " + change.type().symbol() + " " + change.text())
                     .forEach(lines::add);
             return String.join("\n", lines);
+        }
+
+        static String subsystems(Snapshot snapshot) {
+            var count = (int) snapshot.count(Kind.SUBSYSTEM);
+            return count == 0 ? "" : plural(count, "subsystem", "subsystems") + ", ";
         }
 
         static String plural(int count, String singular, String pluralForm) {

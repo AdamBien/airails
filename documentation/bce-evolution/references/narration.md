@@ -33,7 +33,7 @@ Give each chapter a heading in plain words — "Orders first", "The pricing spli
 
 1. **Opening** — what the system is for, from the mission or the README, then the first component and when it appeared. One short paragraph.
 2. **Chapters** — each states what changed, the intent where a spec gives one, and what it did to the shape. Chronological; a later chapter may recall an earlier one by name, never refer forward.
-3. **Findings** — worth their own chapter or closing section when present: an RP that gained a boundary, a dependency into another component's boundary (a `/bce` violation), dependency growth concentrated in one component, a decision reversed. These are the beats a listener remembers; state each plainly and say where the evidence is.
+3. **Findings** — worth their own chapter or closing section when present: an RP that gained a boundary, a dependency reported as a `/bce` violation, a subsystem embedded or removed, dependency growth concentrated in one component, a decision reversed. These are the beats a listener remembers; state each plainly and say where the evidence is.
 4. **Closing** — the structure at HEAD in a few sentences: how many BCs and RPs, which component depends on most others, which depends on none. Then one line on what the history shows.
 
 ## Spoken forms
@@ -46,6 +46,10 @@ Give each chapter a heading in plain words — "Orders first", "The pricing spli
 | `− legacy` | "legacy is removed" |
 | `checkout → inventory` | "checkout starts depending on inventory" |
 | `… (into the boundary)` | "and it reaches into inventory's boundary, which the BCE rules forbid" |
+| `+ zdb (subsystem)` | "zdb arrives as a subsystem — a complete system embedded beside the application" |
+| `… (past the boundary)` | "and it bypasses zdb's boundary, which the BCE rules forbid" |
+| `… (not from a control)` | "and the call does not come from a control, where the BCE rules want it" |
+| `… (into the host)` | "and zdb reaches back into its host, which the BCE rules forbid" |
 | `12 files` | "a dozen files" |
 | `2025-03-14` | "in mid-March" — the year once per chapter, and only when it changes |
 | `a3f91c2` | leave out; say the commit subject only when it carries the point |
