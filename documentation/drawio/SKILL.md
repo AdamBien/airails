@@ -29,7 +29,9 @@ Generate valid draw.io XML and save as `<name>.drawio` using the Write tool.
 |---|---|---|---|
 | Business Component (BC) | rounded rectangle | `#dae8fc` (light blue) | `#6c8ebf` |
 | Realization Package (RP) | sharp-cornered rectangle (`rounded=0;`) | `#dae8fc` (light blue) | `#6c8ebf` |
-| Subsystem container | container with title bar | `#f5f5f5` (light gray) | `#666666` |
+| Group of related components | container with title bar | `#ffffff` (white) | `#666666` |
+| Subsystem | rounded rectangle, labeled `«subsystem» zdb` | `#f5f5f5` (light gray) | `#666666` |
+| Subsystem with its components shown | container with title bar, titled `«subsystem» zdb` | `#f5f5f5` (light gray) | `#666666` |
 | External service | rounded rectangle, dashed | `#fff2cc` (light yellow) | `#d6b656` |
 | Inbound caller (shell, client, UI) | as an external service — its place at the start of the flow tells it apart | `#fff2cc` (light yellow) | `#d6b656` |
 | Boundary layer | rounded rectangle | `#d5e8d4` (light green) | `#82b366` |
@@ -41,6 +43,7 @@ Generate valid draw.io XML and save as `<name>.drawio` using the Write tool.
 ## Color Palette
 
 - BC blue: fill `#dae8fc`, border `#6c8ebf` — RPs share it; the corners tell them apart
+- Group white: fill `#ffffff`, border `#666666`
 - Subsystem gray: fill `#f5f5f5`, border `#666666`
 - External yellow: fill `#fff2cc`, border `#d6b656`
 - Boundary green: fill `#d5e8d4`, border `#82b366`
@@ -77,7 +80,7 @@ Color them by adding `fillColor=#ffffff;strokeColor=<layer-border>;`. Typical ic
 - several used components or externals of one member stack top to bottom, the first in the member's row; each edge leaves the member at its own exit point
 - an inbound caller sits where the flow starts: above the boundary layer or boundary member it invokes, in the same column, its edge entering from the top
 - when these rules collide, left-to-right placement gives way first, then the column rule; the row rule and the ban on edges through nodes hold, and a crossing of two edges is accepted where no placement avoids it
-- use container shapes (`container=1;`) for subsystem grouping
+- use container shapes (`container=1;`) for groups, and for a subsystem with its components shown
 - default node size: `width=160;height=60;`
 
 ## Labels

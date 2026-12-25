@@ -15,7 +15,7 @@ description: Generate Mermaid overview diagrams for architecture and component v
 - use `-->` for dependencies, `-.->` for optional/async dependencies
 - label arrows only when ambiguous: `Gateway -->|routes| Service`
 - visualize only high-level concepts — omit classes, methods, implementation details; the layer members a caller names as nodes are the one exception, drawn by name only
-- use subgraphs for logical grouping (subsystems)
+- use subgraphs for groups, and for a subsystem with its components shown
 - write diagram into the target file (e.g. README.md) when context is clear
 
 ## BCE Shape Mapping
@@ -25,7 +25,9 @@ description: Generate Mermaid overview diagrams for architecture and component v
 | Business Component (BC) | `Orders([Orders])` | `bc` |
 | Realization Package (RP) | `Payments[Payments]` — rectangle, no boundary to round it | `bc` |
 | BC or RP with its layers shown | `subgraph Orders` | `bc` |
-| Subsystem | `subgraph Billing` | `subsystem` |
+| Group of related components | `subgraph Billing` | `group` |
+| Subsystem | `Zdb(["«subsystem» zdb"])` | `subsystem` |
+| Subsystem with its components shown | `subgraph Zdb["«subsystem» zdb"]` | `subsystem` |
 | External service | `PayGW([Payment Gateway])` | `ext` |
 | Inbound caller (shell, client, UI) | `Shell([shell])` — declared first, so the flow starts there | `ext` |
 | Boundary layer | `OrdersBoundary([Boundary])` | `boundary` |
@@ -40,6 +42,7 @@ Define these `classDef` entries at the end of the graph and apply with `class` o
 
 ```
 classDef bc fill:#dae8fc,stroke:#6c8ebf,color:#000
+classDef group fill:#ffffff,stroke:#666666,color:#000
 classDef subsystem fill:#f5f5f5,stroke:#666666,color:#000
 classDef ext fill:#fff2cc,stroke:#d6b656,color:#000,stroke-dasharray:5 5
 classDef boundary fill:#d5e8d4,stroke:#82b366,color:#000
@@ -50,6 +53,7 @@ classDef entity fill:#fff2cc,stroke:#d6b656,color:#000
 ## Color Palette
 
 - BC blue: fill `#dae8fc`, border `#6c8ebf` — RPs share it; the shape tells them apart
+- Group white: fill `#ffffff`, border `#666666`
 - Subsystem gray: fill `#f5f5f5`, border `#666666`
 - External yellow: fill `#fff2cc`, border `#d6b656`
 - Boundary green: fill `#d5e8d4`, border `#82b366`
@@ -67,10 +71,10 @@ graph LR
     Payments -->|REST| PayGW([Payment Gateway])
 
     classDef bc fill:#dae8fc,stroke:#6c8ebf,color:#000
-    classDef subsystem fill:#f5f5f5,stroke:#666666,color:#000
+    classDef group fill:#ffffff,stroke:#666666,color:#000
     classDef ext fill:#fff2cc,stroke:#d6b656,color:#000,stroke-dasharray:5 5
     class Orders,Payments,Notifications bc
-    class Billing subsystem
+    class Billing group
     class PayGW ext
 ```
 
