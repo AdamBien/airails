@@ -153,10 +153,20 @@ When generating argument parsing code, adapt these parts for the specific applic
 4. **Usage text** — update the program name and description in `printUsage()`
 5. **Help and version** — keep `HELP` and `VERSION` only when the application accepts additional arguments; drop them otherwise
 
+## Target Package
+
+The generated code belongs to the host. The package is a suggestion; the host's context decides:
+
+1. existing argument parsing is extended where it is — never add a second parser
+2. otherwise the code goes into the component that owns the command line, whatever that component is called; in a host organized by `/bce` that is its `boundary`, since parsing arguments adapts an external protocol
+3. a flat project keeps it next to the main class, a single-file script has no package at all
+
+`Arg`, `Args`, and the parsing code share one package, because `Arg.from()` and `Arg.usage()` are package-private. Name them in the host's own terms where it has better ones. Never name a package after the tool.
+
 ## Rules
 
 1. Generate the enum and record directly in the application's source — there are no files to copy
-2. Add `package` declarations matching the target package
+2. Add the `package` declarations of the package chosen in [Target Package](#target-package)
 3. Customize enum constants for the application's specific options
 4. Use `Log.stop()` from zcl for fatal errors (missing values, unknown options)
 5. Use `Log.user()` from zcl for usage/help output

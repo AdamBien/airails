@@ -15,24 +15,16 @@ zcfg is a zero-dependency, single-class Java configuration loader. It reads stan
 
 ## Source Integration
 
-zcfg is integrated by copying the source file directly into the target project — no Maven dependency required.
+zcfg is integrated by refactoring its single class into the target project — no Maven dependency required.
 
 **Source location:** https://github.com/AdamBien/zcfg/blob/main/src/main/java/airhacks/zcfg/ZCfg.java
 
-**For zb and Maven projects:** Download the file preserving its package structure:
-```
-curl -sf https://raw.githubusercontent.com/AdamBien/zcfg/main/src/main/java/airhacks/zcfg/ZCfg.java -o src/main/java/airhacks/zcfg/ZCfg.java --create-dirs
-```
-The `package airhacks.zcfg;` declaration stays as-is. Import with `import airhacks.zcfg.*;`.
-
-**For other projects:**
-
-1. Determine the target project's base package (e.g., `com.example.myapp`)
-2. Create the file `ZCfg.java` in a `zcfg` sub-package under the base package (e.g., `src/main/java/com/example/myapp/zcfg/ZCfg.java` or `src/com/example/myapp/zcfg/ZCfg.java`)
-3. Write the following source with the `package` declaration adjusted to match the target location:
+1. Choose the package as described in [Target Package](#target-package)
+2. Write the following source as `ZCfg.java` into it, with the `package` declaration set accordingly
+3. Remove the accessors the application does not use; `load`, `loadProperties`, and `loadFromFile` always stay
 
 ```java
-package <base-package>.zcfg;
+package <target-package>;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,6 +33,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.stream.Stream;
 
+/// Copied from zcfg, https://github.com/AdamBien/zcfg — zero-dependency configuration utility by Adam Bien, trimmed to the accessors this application uses.
 public class ZCfg {
 
     static final String PROPERTIES_FILE = "app.properties";
@@ -117,7 +110,18 @@ public class ZCfg {
 }
 ```
 
-Replace `<base-package>` with the actual target project package. The import in consuming classes becomes `import <base-package>.zcfg.ZCfg;`.
+Replace `<target-package>` with the chosen package. The import in consuming classes becomes `import <target-package>.ZCfg;`.
+
+## Target Package
+
+zcfg is a `«utility»` in UML's sense: a class with static members only. It is refactored into the host and becomes the host's own code. The package below is a suggestion; the host's context decides:
+
+1. the host's existing copy is used where it is — never add a second one, and move it only when asked; a copy inside an embedded subsystem (`/bce`) belongs to that subsystem and is not the host's
+2. a component of the host that already owns configuration takes it, whatever that component is called
+3. otherwise name the package after the responsibility it has in the host, in the host's own terms (e.g. `settings` where the host speaks of settings)
+4. only when the host suggests nothing better: `<base-package>.configuration.control`
+
+Follow the host's structure: the layer suffix applies to a host organized by `/bce`, a flat project gets none, and a single-file script has no package at all. Never name the package after the tool.
 
 ## Configuration Loading Order
 
@@ -188,8 +192,8 @@ java -Dserver.port=9090 -Ddb.url=prod-db:5432 -jar myapp.jar
 
 ## Integration Rules
 
-1. Copy `ZCfg.java` into a `zcfg` sub-package of the target project's base package — never add it as a Maven dependency
-2. Adjust the `package` declaration to match the target location
+1. Refactor `ZCfg.java` into the package chosen in [Target Package](#target-package) — never add it as a Maven dependency
+2. Remove unused accessors and keep the `///` attribution comment on the class — it is the only trace of the source once the file lives in the project
 3. Call `ZCfg.load()` exactly once, early in the application lifecycle (main method, `@Initialized(ApplicationScoped.class)` observer, or servlet context listener)
 4. Use typed accessors with defaults for resilience — avoid `string(key)` without a default unless the key is mandatory
 5. The app name should match the project/application name in kebab-case or lowercase (e.g., `"myapp"`, `"order-service"`)

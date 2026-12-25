@@ -16,7 +16,7 @@ zcl is a zero-dependency, single-enum Java logging utility using ANSI 24-bit tru
 
 ## Integration
 
-Copy the `Log.java` enum below into the application's source tree. Adjust the package declaration to match the target package and keep the attribution comment — it names where the copy came from and where updates are found.
+Copy the `Log.java` enum below into the application's source tree. Choose the package as described in [Target Package](#target-package), set the package declaration accordingly, and keep the attribution comment — it names where the copy came from and where updates are found.
 
 ```java
 import java.io.PrintStream;
@@ -112,6 +112,17 @@ public enum Log {
 }
 ```
 
+## Target Package
+
+zcl is a `«utility»`, close to UML's sense of the term: its API is static methods only. It is refactored into the host and becomes the host's own code. The package below is a suggestion; the host's context decides:
+
+1. the host's existing copy is used where it is — never add a second one, and move it only when asked; a copy inside an embedded subsystem (`/bce`) belongs to that subsystem and is not the host's
+2. a component of the host that already owns logging or console output takes it, whatever that component is called
+3. otherwise name the package after the responsibility it has in the host, in the host's own terms (e.g. `console` where the host's output is its user interface)
+4. only when the host suggests nothing better: `<base-package>.logging.control`
+
+Follow the host's structure: the layer suffix applies to a host organized by `/bce`, a flat project gets none, and a single-file script has no package at all. Never name the package after the tool.
+
 ## Log Levels
 
 | Level | Solarized Color | Stream | Static Method | Purpose |
@@ -144,7 +155,7 @@ Log.stop("Fatal error — shutting down");    // logs error and calls System.exi
 ## Integration Rules
 
 1. Copy `Log.java` into the project source tree — do not add it as a Maven/Gradle dependency. Only include the enum constants, `Color` entries, and static methods that the target project actually uses. Remove unused log levels and their corresponding colors and convenience methods.
-2. Add a `package` declaration matching the target package at the top of the copied file, and keep the `///` attribution comment on the enum — it is the only trace of the source once the file lives in the project
+2. Add the `package` declaration of the package chosen in [Target Package](#target-package) at the top of the copied file, and keep the `///` attribution comment on the enum — it is the only trace of the source once the file lives in the project
 3. Use the static methods (`Log.error()`, `Log.info()`, `Log.system()`, etc.) — never call the package-private instance methods `out()` or `formatted()` from outside the enum
 4. Replace `System.out.println` calls with the appropriate `Log` level
 5. Use `Log.error(message, exception)` for exception logging — it prints the message and full stack trace to `System.err`
