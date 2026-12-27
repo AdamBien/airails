@@ -22,7 +22,8 @@ zcfg is integrated by refactoring its single class into the target project — n
 1. Choose the package as described in [Target Package](#target-package)
 2. Write the following source as `ZCfg.java` into it, with the `package` declaration set accordingly
 3. Remove the accessors the application does not use; `load`, `loadProperties`, and `loadFromFile` always stay
-4. Declare `@Origin` in the base package unless the application already has it (`/java-conventions`, Copied Source)
+4. Keep the remaining accessors package-private, as below — in the original they are public; only `load` stays public
+5. Declare `@Origin` in the base package unless the application already has it (`/java-conventions`, Copied Source)
 
 ```java
 package <target-package>;
@@ -68,33 +69,33 @@ public class ZCfg {
         }
     }
 
-    public static String string(String key) {
+    static String string(String key) {
         if (CACHE == null)
             throw new IllegalStateException("Call ZCfg.load(appName) first");
         return CACHE.getProperty(key);
     }
 
-    public static String string(String key, String defaultValue) {
+    static String string(String key, String defaultValue) {
         if (CACHE == null)
             throw new IllegalStateException("Call ZCfg.load(appName) first");
         return CACHE.getProperty(key, defaultValue);
     }
 
-    public static int integer(String key, int defaultValue) {
+    static int integer(String key, int defaultValue) {
         if (CACHE == null)
             throw new IllegalStateException("Call ZCfg.load(appName) first");
         var value = CACHE.getProperty(key);
         return value != null ? Integer.parseInt(value) : defaultValue;
     }
 
-    public static boolean bool(String key, boolean defaultValue) {
+    static boolean bool(String key, boolean defaultValue) {
         if (CACHE == null)
             throw new IllegalStateException("Call ZCfg.load(appName) first");
         var value = CACHE.getProperty(key);
         return value != null ? Boolean.parseBoolean(value) : defaultValue;
     }
 
-    public static List<String> strings(String key) {
+    static List<String> strings(String key) {
         if (CACHE == null)
             throw new IllegalStateException("Call ZCfg.load(appName) first");
         var value = CACHE.getProperty(key);
@@ -158,6 +159,8 @@ ZCfg.load("myapp");
 ```
 
 ### Typed Accessors
+
+Package-private, called by `Configuration` only:
 
 | Method | Returns | Behavior |
 |--------|---------|----------|
@@ -230,4 +233,4 @@ java -Dserver.port=9090 -Ddb.url=prod-db:5432 -jar myapp.jar
 5. The app name should match the project/application name in kebab-case or lowercase (e.g., `"myapp"`, `"order-service"`)
 6. For list values, use comma-separated format: `tags=web,api,backend`
 7. Do not call `load()` multiple times — the configuration is cached statically
-8. Declare every key exactly once, with its type, default, and a `///` comment, as a static method of a single `Configuration` interface next to `ZCfg`. Application code calls these methods, never `ZCfg.string("…")` and the like directly. A setting private to one business component may live in that component instead
+8. Declare every key exactly once, as a literal, with its type, default, and a `///` comment, as a static method of the single `Configuration` interface next to `ZCfg`. Never assemble a key from parts or move it to a constant — a search for the key has to lead to its declaration. For a key family with a runtime part, keep the prefix literal in the call and pass the rest as a parameter: `ZCfg.string("tools.permissions." + toolName)`. Every business component may depend on `Configuration`, so a setting used by only one of them is declared there too. The `ZCfg` accessors are package-private, so application code in other packages can only read settings through `Configuration`; in a flat project or a single-file script this holds by convention
