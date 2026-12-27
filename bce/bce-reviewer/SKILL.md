@@ -30,9 +30,9 @@ Both modes build the same BC map first, always from the top-level package of the
 A sibling of the project's top-level package, in the same source tree and build, whose direct children are components is a subsystem (`/bce`); the project — the package the build starts or is named after — is its host. A sibling without components is vendored source and is not reviewed. Each system has a map of its own:
 
 - the host's map records which host component uses which BC of the subsystem; these references count in neither of the two counts
-- the inside of a subsystem is not reported, only the edges between it and its host, with two exceptions:
+- the inside of a subsystem is not reported, only a missing origin and the edges between it and its host, with two exceptions:
   - `path` lies in the subsystem → the map starts at the subsystem's top-level package, and it is reviewed as a system of its own
-  - `diff` changes a subsystem that exists at the baseline → findings the change creates or worsens inside it are reported; a `diff` that adds the whole subsystem reports its edges only
+  - `diff` changes a subsystem that exists at the baseline → findings the change creates or worsens inside it are reported; a `diff` that adds the whole subsystem reports a missing origin and its edges only
 
 What each mode reports:
 
@@ -53,6 +53,8 @@ Carving:
 - code in the top-level package beyond trivial single-class plumbing (domain or protocol semantics, more than one operation) → dedicated component
 - `boundary` layer no entry point from outside the system reaches — the stack skill says what counts as one — only other components → `?` drop the boundary, it is an RP; for a subsystem, its host counts as outside the system
 - subsystem nested in the host: a direct child of the top-level package whose own children are components → move it beside the host's top-level package
+- subsystem without a stated origin and version — in Java `@Origin` on its top-level package (`/java-conventions`), elsewhere a decision in the host's system doc → `?` state both
+- class with a comment naming the repository it was copied from, but no version → `?` add the version, in Java with `@Origin`
 
 Layering:
 - direct child package of a BC other than `boundary`, `control`, `entity` (e.g. `orders/util`, `orders/adapter`), unless the nested-subsystem check reports it → move its classes into the layer they belong to
@@ -61,7 +63,7 @@ Layering:
 - boundary using the boundary of another BC of the same system → use that BC's control or entity
 - host using a subsystem's control or entity → call one of the subsystem's boundaries
 - host boundary or entity calling a subsystem → call it from a control
-- subsystem using its host → remove the reference; the host passes in what the subsystem needs
+- subsystem using its host → remove the reference; the host passes in what the subsystem needs. The host's `@Origin` on the subsystem's top-level package is not a finding
 - outbound client to an external system (remote API, message producer, third-party service) in a boundary or in a top-level `adapter` / `infrastructure` package → own and wrap it in a control of the BC that needs it
 - cross-cutting wrapper (transaction, authorization check, request/response mapping) in control or entity
 - anemic entity: state only, its behavior lives in a control → `?` move the behavior into the entity

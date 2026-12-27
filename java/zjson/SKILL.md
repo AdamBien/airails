@@ -28,15 +28,28 @@ Copy the `org/json` package into the project's source root — keep the `package
 Copy the three files from GitHub, preserving the `org/json` path. This is the canonical method — it needs only `curl` and works on any machine, with no local checkout or extra tooling:
 
 ```bash
+commit=$(curl -sf -H "Accept: application/vnd.github.sha" https://api.github.com/repos/AdamBien/z-JSON-java/commits/HEAD)
 for f in JSONObject JSONArray JSONTokener; do
-  curl -sf "https://raw.githubusercontent.com/AdamBien/z-JSON-java/main/src/main/java/org/json/$f.java" \
+  curl -sf "https://raw.githubusercontent.com/AdamBien/z-JSON-java/$commit/src/main/java/org/json/$f.java" \
     -o "src/main/java/org/json/$f.java" --create-dirs
 done
+echo "$commit"
 ```
+
+Record the commit in `org/json/package-info.java`, next to the copied files (`/java-conventions`, Copied Source; declare `@Origin` in the base package unless the application already has it):
+
+```java
+@Origin(url = "https://github.com/AdamBien/z-JSON-java", version = "<first 7 characters of $commit>")
+package org.json;
+
+import <base-package>.Origin;
+```
+
+An application without a base package writes `/// Copied from https://github.com/AdamBien/z-JSON-java, <first 7 characters of $commit>` above the `package` declaration instead of the annotation and its import.
 
 For a single-file zb/CLI project whose source root is the project root, drop the `src/main/java/` prefix and copy into `org/json/` directly. After copying, build normally (e.g. `/zb`). The three files compile alongside application code with no further configuration.
 
-Optional local shortcut: if a `z-JSON-java` checkout and the `zjsoncp` script are present on the machine, running `zjsoncp` from the source root copies the same `org/json` package locally. This is a convenience only — the `curl` method above is the portable default.
+Optional local shortcut: if a `z-JSON-java` checkout and the `zjsoncp` script are present on the machine, running `zjsoncp` from the source root copies the same `org/json` package locally; the version is then the commit of that checkout, `git rev-parse --short HEAD`. This is a convenience only — the `curl` method above is the portable default.
 
 ## API
 
@@ -120,7 +133,7 @@ new JSONArray(Collection<?> c);    // from a Java Collection
 
 1. Copy the `org/json` package into the source root — never add a Maven/Gradle dependency.
 2. Keep the `package org.json;` declarations unchanged; import with `import org.json.*;`.
-3. Treat the copied files as vendored source — do not edit them; re-copy to update. Never read them into context; the API section above is sufficient.
+3. Treat the copied files as vendored source — do not edit them; re-copy to update, and update the version in `package-info.java` with them. Never read them into context; the API section above is sufficient.
 4. Use `opt*` accessors with defaults for optional fields; reserve `get*` for mandatory keys where a missing value should fail fast.
 5. Build JSON with chained `put(...)` on `JSONObject`/`JSONArray`; use `toString(indentFactor)` for human-readable output.
 6. In `microprofile-server` projects, prefer the platform JSON-P (`jakarta.json`) instead — zjson targets zero-dependency CLI scripts and zb projects.

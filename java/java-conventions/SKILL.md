@@ -5,7 +5,7 @@ description: Generic, composable Java 25 code conventions that apply across all 
 
 ## Scope
 
-- Language-level rules for Java 25 only — syntax, style, naming, visibility, structure, methods, streams, exceptions, comments.
+- Language-level rules for Java 25 only — syntax, style, naming, visibility, structure, methods, streams, exceptions, comments, the marking of copied source.
 - Architecture (BCE, layering, packaging) is **not** in this skill — see `bce`. Build, packaging, framework, and protocol rules are **not** in this skill — see `java-cli-script`, `java-cli-app`, `microprofile-server`, `zb`, etc.
 - A composed skill specializes these rules (e.g. "use `IO.println` not `System.out.println`"); where it specifies a rule, the composed skill wins. Where it is silent, these rules apply.
 
@@ -121,6 +121,30 @@ description: Generic, composable Java 25 code conventions that apply across all 
 - express variations of the same behavior (inputs, boundaries, edge cases) as one parameterized test, not as separate methods
 - assert the exact expected value or state (`isEqualTo`, `containsExactly`); `isNotNull`, `isNotEmpty`, `startsWith`, or "no exception thrown" alone do not verify behavior
 - prefer one behavior per test with as many assertions as that behavior needs, over many tests each asserting one field
+
+## Copied Source
+
+Source copied from another repository is marked with `@Origin`. The application declares the annotation once, in its base package:
+
+```java
+package <base-package>;
+
+/// Marks source copied from another repository.
+public @interface Origin {
+    String url();
+    String version();
+}
+```
+
+- declare no `@Retention`: the default, `CLASS`, stores the annotation in the class file, so a copy is found in a deployed JAR as well
+- a class adapted to the application: `@Origin` on the class
+- a package copied unchanged: `@Origin` on the package, in a `package-info.java` added next to the copied files; the files themselves stay identical to their source
+- an embedded subsystem (`/bce`): `@Origin` once, on its top-level package, in `package-info.java`; this annotation is the only reference from a subsystem to its host
+- `url` is the repository, `version` the release or the abbreviated commit the copy was taken from
+- apply an upstream fix only where the affected code still exists, then set `version` to the release or commit the copy now corresponds to
+- remove the features the application does not use, then review and test the remaining code; a copy that has to stay unchanged is not trimmed and relies on its upstream tests
+- without a base package (single-file script, classes in the unnamed package) the annotation cannot be imported: write `/// Copied from <url>, <version>` above the class, or above the `package` declaration in the `package-info.java` of a package copied unchanged
+- code written from a documented pattern (e.g. `/zargs`) is not a copy and gets no `@Origin`
 
 ## Comments & JavaDoc
 

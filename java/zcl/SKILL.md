@@ -16,12 +16,13 @@ zcl is a zero-dependency, single-enum Java logging utility using ANSI 24-bit tru
 
 ## Integration
 
-Copy the `Log.java` enum below into the application's source tree. Choose the package as described in [Target Package](#target-package), set the package declaration accordingly, and keep the attribution comment — it names where the copy came from and where updates are found.
+Copy the `Log.java` enum below into the application's source tree. Choose the package as described in [Target Package](#target-package), set the package declaration accordingly, and keep `@Origin` — it names where the copy came from, its version, and where updates are found. Declare the annotation in the base package unless the application already has it (`/java-conventions`, Copied Source).
 
 ```java
+import <base-package>.Origin;
 import java.io.PrintStream;
 
-/// Copied from zcl, https://github.com/AdamBien/zcl — zero-dependency colour logger by Adam Bien, trimmed to the levels this application uses.
+@Origin(url = "https://github.com/AdamBien/zcl", version = "7d72b3e")
 public enum Log {
 
     ERROR(Color.RED, System.err),
@@ -35,14 +36,14 @@ public enum Log {
     private PrintStream out;
 
     enum Color {
-        YELLOW("\033[38;2;181;137;0m"),       // Solarized Yellow #b58900
-        ORANGE("\033[38;2;203;75;22m"),       // Solarized Orange #cb4b16
-        RED("\033[38;2;220;50;47m"),          // Solarized Red #dc322f
-        MAGENTA("\033[38;2;211;54;130m"),     // Solarized Magenta #d33682
-        VIOLET("\033[38;2;108;113;196m"),     // Solarized Violet #6c71c4
-        BLUE("\033[38;2;38;139;210m"),        // Solarized Blue #268bd2
-        CYAN("\033[38;2;42;161;152m"),        // Solarized Cyan #2aa198
-        GREEN("\033[38;2;133;153;0m");
+        YELLOW("\u001B[38;2;181;137;0m"),       // Solarized Yellow #b58900
+        ORANGE("\u001B[38;2;203;75;22m"),       // Solarized Orange #cb4b16
+        RED("\u001B[38;2;220;50;47m"),          // Solarized Red #dc322f
+        MAGENTA("\u001B[38;2;211;54;130m"),     // Solarized Magenta #d33682
+        VIOLET("\u001B[38;2;108;113;196m"),     // Solarized Violet #6c71c4
+        BLUE("\u001B[38;2;38;139;210m"),        // Solarized Blue #268bd2
+        CYAN("\u001B[38;2;42;161;152m"),        // Solarized Cyan #2aa198
+        GREEN("\u001B[38;2;133;153;0m");
 
         String code;
 
@@ -94,7 +95,7 @@ public enum Log {
     }
 
     public static void clearScreen(){
-        IO.println("\033c");
+        IO.println("\u001Bc");
     }
 
     public static void warning(String message){
@@ -155,7 +156,7 @@ Log.stop("Fatal error — shutting down");    // logs error and calls System.exi
 ## Integration Rules
 
 1. Copy `Log.java` into the project source tree — do not add it as a Maven/Gradle dependency. Only include the enum constants, `Color` entries, and static methods that the target project actually uses. Remove unused log levels and their corresponding colors and convenience methods.
-2. Add the `package` declaration of the package chosen in [Target Package](#target-package) at the top of the copied file, and keep the `///` attribution comment on the enum — it is the only trace of the source once the file lives in the project
+2. Add the `package` declaration of the package chosen in [Target Package](#target-package) at the top of the copied file, replace `<base-package>` with the package that declares `@Origin`, and keep `@Origin` with its version on the enum — it is the only trace of the source once the file lives in the project. Without a base package, replace the annotation and its import with `/// Copied from https://github.com/AdamBien/zcl, 7d72b3e`
 3. Use the static methods (`Log.error()`, `Log.info()`, `Log.system()`, etc.) — never call the package-private instance methods `out()` or `formatted()` from outside the enum
 4. Replace `System.out.println` calls with the appropriate `Log` level
 5. Use `Log.error(message, exception)` for exception logging — it prints the message and full stack trace to `System.err`

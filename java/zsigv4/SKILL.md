@@ -36,13 +36,26 @@ When the task needs one of these, say so and let the user choose between the AWS
 
 ## Source Integration
 
-Copy the file unchanged. Unlike `/zcl`, nothing is trimmed and nothing is adapted: the published tests cover exactly this file, and an unchanged copy is replaced by running the same command again.
+Copy the file unchanged. Unlike `/zcl`, nothing is trimmed and nothing is adapted: the published tests cover exactly this file, and an unchanged copy is replaced by running the same commands again and updating the recorded version.
 
 **zb and Maven projects** — keep the package structure:
 
 ```
-curl -sf https://raw.githubusercontent.com/AdamBien/zsigv4/main/src/main/java/airhacks/zsigv4/ZSigV4.java -o src/main/java/airhacks/zsigv4/ZSigV4.java --create-dirs
+commit=$(curl -sf -H "Accept: application/vnd.github.sha" https://api.github.com/repos/AdamBien/zsigv4/commits/HEAD)
+curl -sf "https://raw.githubusercontent.com/AdamBien/zsigv4/$commit/src/main/java/airhacks/zsigv4/ZSigV4.java" -o src/main/java/airhacks/zsigv4/ZSigV4.java --create-dirs
+echo "$commit"
 ```
+
+Record the commit in `airhacks/zsigv4/package-info.java`, next to the copied file (`/java-conventions`, Copied Source; declare `@Origin` in the base package unless the application already has it):
+
+```java
+@Origin(url = "https://github.com/AdamBien/zsigv4", version = "<first 7 characters of $commit>")
+package airhacks.zsigv4;
+
+import <base-package>.Origin;
+```
+
+An application without a base package writes `/// Copied from https://github.com/AdamBien/zsigv4, <first 7 characters of $commit>` above the `package` declaration instead of the annotation and its import.
 
 The `package airhacks.zsigv4;` declaration stays. Import with `import airhacks.zsigv4.ZSigV4;`. In a zb project whose source root is the project root, drop the `src/main/java/` prefix.
 
@@ -52,7 +65,7 @@ The `package airhacks.zsigv4;` declaration stays. Import with `import airhacks.z
 2. Move `import module java.net.http;` to the top of the script; `import module java.base;` is implicit there and can go.
 3. Change `public class ZSigV4` to `static class ZSigV4`. Classes in a compact source file are members of the implicit class, and without `static` the factory methods do not compile.
 
-Put a `/// Copied from zsigv4, https://github.com/AdamBien/zsigv4` line above the class; without the package it is the only trace of the source. The class adds about 320 lines — when that pushes a script past what one file carries well, switch to `/java-cli-app`.
+Put a `/// Copied from https://github.com/AdamBien/zsigv4, <first 7 characters of $commit>` line above the class; without the package it is the only trace of the source. The class adds about 320 lines — when that pushes a script past what one file carries well, switch to `/java-cli-app`.
 
 ## Credentials and Region
 

@@ -64,10 +64,15 @@ map is **generated** from the per-BC docs.
 
 A subsystem (`/bce`) is a system of its own inside the host and keeps its own docs: a spec per BC and
 a system doc in its base package, with its own `## Components`, `Sn`, `Dn`, language, and `Stack`.
-Neither system doc repeats the other. The host's holds two things:
+Neither system doc repeats the other. The host's holds two things, the call and the reason for the embedding:
 
 - **The call** — one `## Components` line naming the calling component, the subsystem, and the BC it is called through: "`memory` may call the subsystem `zdb` through `jdbc`; never the reverse". The line is required even where the code shows no reference, such as a call through a platform API (a JDBC address).
-- **The embedding** — one `Dn` naming the origin and the copied version; a later copy is a new `Dn` that supersedes it.
+- **The embedding** — one `Dn` naming the subsystem and why it is embedded.
+
+The origin and the copied version are stated once, on the subsystem's top-level package: in Java with
+`@Origin` in its `package-info.java` (`/java-conventions`), below the system doc. The `Dn` does not
+repeat them, so a later copy or an applied upstream fix changes the annotation only. In a stack
+without such an annotation the `Dn` names both, and a later copy is a new `Dn` that supersedes it.
 
 **Names.** A BC name is unique within one system. `/sbce apply schema` means the host's BC; a
 subsystem's BC is named with its subsystem: `/sbce apply schema in zdb`. Both modes then

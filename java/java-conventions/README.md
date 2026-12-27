@@ -30,12 +30,13 @@ Composed skills always specialize, never contradict. When silent, `java-conventi
 | **Streams** | `Stream` over `for`, terminal operations that return values, `.toList()`, `List.of` / `Set.of` / `Map.of`, never `null` collections |
 | **Style** | KISS / YAGNI, regenerate instead of extend, text blocks, `String.formatted()`, try-with-resources, guard clauses, enums over strings |
 | **Exceptions** | Unchecked preferred, specific subclasses only, never swallow silently |
+| **Copied source** | `@Origin(url, version)` on the class or package, declared once per application |
 | **Comments** | Default to none; only the *why*, never the *what* |
 
 ## Scope
 
 - Java 25 language-level rules (GA only — no `--enable-preview`)
-- Code style, naming, visibility, methods, streams, exceptions, comments
+- Code style, naming, visibility, methods, streams, exceptions, comments, copied source
 - Excludes architecture (see `bce`), build and packaging (see `zb`), frameworks (see `microprofile-server`)
 
 

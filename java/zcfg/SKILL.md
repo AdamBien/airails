@@ -22,10 +22,12 @@ zcfg is integrated by refactoring its single class into the target project — n
 1. Choose the package as described in [Target Package](#target-package)
 2. Write the following source as `ZCfg.java` into it, with the `package` declaration set accordingly
 3. Remove the accessors the application does not use; `load`, `loadProperties`, and `loadFromFile` always stay
+4. Declare `@Origin` in the base package unless the application already has it (`/java-conventions`, Copied Source)
 
 ```java
 package <target-package>;
 
+import <base-package>.Origin;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,7 +35,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.stream.Stream;
 
-/// Copied from zcfg, https://github.com/AdamBien/zcfg — zero-dependency configuration utility by Adam Bien, trimmed to the accessors this application uses.
+@Origin(url = "https://github.com/AdamBien/zcfg", version = "49c3ea0")
 public class ZCfg {
 
     static final String PROPERTIES_FILE = "app.properties";
@@ -110,7 +112,7 @@ public class ZCfg {
 }
 ```
 
-Replace `<target-package>` with the chosen package. The import in consuming classes becomes `import <target-package>.ZCfg;`.
+Replace `<target-package>` with the chosen package and `<base-package>` with the package that declares `@Origin`. The import in consuming classes becomes `import <target-package>.ZCfg;`.
 
 ## Target Package
 
@@ -193,7 +195,7 @@ java -Dserver.port=9090 -Ddb.url=prod-db:5432 -jar myapp.jar
 ## Integration Rules
 
 1. Refactor `ZCfg.java` into the package chosen in [Target Package](#target-package) — never add it as a Maven dependency
-2. Remove unused accessors and keep the `///` attribution comment on the class — it is the only trace of the source once the file lives in the project
+2. Remove unused accessors and keep `@Origin` with its version on the class — it is the only trace of the source once the file lives in the project. Without a base package, replace the annotation and its import with `/// Copied from https://github.com/AdamBien/zcfg, 49c3ea0`
 3. Call `ZCfg.load()` exactly once, early in the application lifecycle (main method, `@Initialized(ApplicationScoped.class)` observer, or servlet context listener)
 4. Use typed accessors with defaults for resilience — avoid `string(key)` without a default unless the key is mandatory
 5. The app name should match the project/application name in kebab-case or lowercase (e.g., `"myapp"`, `"order-service"`)
