@@ -171,15 +171,44 @@ All methods throw `IllegalStateException` if called before `load()`.
 
 ## Integration Example
 
+`Configuration` sits next to `ZCfg` and is the overview of all settings — key, type, default, and meaning in one place:
+
+```java
+public interface Configuration {
+
+    /// HTTP port the server listens on
+    static int serverPort() {
+        return ZCfg.integer("server.port", 8080);
+    }
+
+    /// host and port of the database
+    static String dbUrl() {
+        return ZCfg.string("db.url", "localhost:5432");
+    }
+
+    /// verbose diagnostic output
+    static boolean debugEnabled() {
+        return ZCfg.bool("debug.enabled", false);
+    }
+
+    /// labels attached to the application, empty if not set
+    static List<String> tags() {
+        return ZCfg.strings("tags");
+    }
+}
+```
+
+The application loads once and reads settings through `Configuration` only:
+
 ```java
 public class App {
     public static void main(String[] args) {
         ZCfg.load("myapp");
 
-        var port = ZCfg.integer("server.port", 8080);
-        var dbUrl = ZCfg.string("db.url", "localhost:5432");
-        var debug = ZCfg.bool("debug.enabled", false);
-        var tags = ZCfg.strings("tags");
+        var port = Configuration.serverPort();
+        var dbUrl = Configuration.dbUrl();
+        var debug = Configuration.debugEnabled();
+        var tags = Configuration.tags();
 
         // use configuration values
     }
@@ -201,3 +230,4 @@ java -Dserver.port=9090 -Ddb.url=prod-db:5432 -jar myapp.jar
 5. The app name should match the project/application name in kebab-case or lowercase (e.g., `"myapp"`, `"order-service"`)
 6. For list values, use comma-separated format: `tags=web,api,backend`
 7. Do not call `load()` multiple times — the configuration is cached statically
+8. Declare every key exactly once, with its type, default, and a `///` comment, as a static method of a single `Configuration` interface next to `ZCfg`. Application code calls these methods, never `ZCfg.string("…")` and the like directly. A setting private to one business component may live in that component instead
