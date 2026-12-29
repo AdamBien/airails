@@ -227,6 +227,7 @@ Green build + no structural gap or drift is the only definition of done.
 - Own the **workflow** and the **spec↔BC mapping**; delegate everything else.
 - BCE layering + naming bans (`*Impl`/`*Service`) → `/bce`. EARS→test transform and the `Rn.m` trace form → `/ears-tests`. Code idioms, placement + verification → the stack skill.
 - Never duplicate or contradict `/bce`, `/ears-tests` or the stack skill; if any conflicts with a spec, surface it, don't guess.
+- **No agent memory entry for knowledge the source can state**: testable behaviour → an EARS statement, its reason → `why`, a standing project rule → README `## Conventions`, a choice with rejected alternatives → an offered `Dn`, the meaning of a value or a term → a name in the code or the `## Ubiquitous language`. Memory keeps personal preferences and the setup of the local machine.
 - Two optional skills work on the docs this skill owns, in its formats: `/code-to-sbce` proposes the spec delta for code that changed first and writes it on confirmation; `/sbce-to-briefs` projects the package docs into briefs for analysts. Neither runs from `new` or `apply`.
 
 ## Spec format rules
