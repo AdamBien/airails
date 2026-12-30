@@ -186,6 +186,123 @@ void rejectsAnEmptyCart() {
   `ears.shall(R2_1 + " — " + sample, R2_1.statement(), () -> …)`.
 - **Placement:** test files sit directly in `test/`; in a subfolder the launcher does not find `airhacks.zears`.
 
+## Measured rows — limits on time and load
+
+The rules are in SKILL.md, "Measured rows". The examples cover two more statements of the `checkout` group:
+
+```
+- R1.3 — When a cart is submitted, the BC shall confirm the order within 2 seconds.
+- R1.4 — While the BC receives 200 carts per second, the BC shall confirm 99 % of the orders within 500 ms.
+```
+
+### JUnit 5 — load, in the `-st` module
+
+A system test (`*IT`) in the black-box module, so the label is a literal string. `orders` is the module's
+rest client for the resource.
+
+```java
+static final Duration MISSED = Duration.ofDays(1);             // counts as a sample above every limit
+
+@Test
+@DisplayName("R1.4 — 99 % of the orders within 500 ms at 200 carts per second")
+void confirmsOrdersUnderLoad() {
+    placeOrders(200, Duration.ofSeconds(10));                  // warm-up, discarded
+    var durations = placeOrders(200, Duration.ofSeconds(30));  // 6000 samples
+    var withinLimit = durations.stream()
+            .filter(duration -> duration.toMillis() <= 500)
+            .count();
+    assertThat(100.0 * withinLimit / durations.size())
+            .as("R1.4 — %% of %d orders confirmed within 500 ms", durations.size())
+            .isGreaterThanOrEqualTo(99.0);
+}
+
+/// Constant rate: no request waits for an earlier answer.
+List<Duration> placeOrders(int perSecond, Duration period) {
+    var start = System.nanoTime();
+    var answers = new ArrayList<Future<Duration>>();
+    try (var requests = Executors.newVirtualThreadPerTaskExecutor()) {
+        for (var request = 0L; request < perSecond * period.toSeconds(); request++) {
+            var scheduled = start + request * 1_000_000_000L / perSecond;
+            answers.add(requests.submit(() -> placeOrder(scheduled)));
+        }
+    }
+    return answers.stream().map(Future::resultNow).toList();
+}
+
+/// Measured from the scheduled start, so a request that starts late counts its delay.
+Duration placeOrder(long scheduled) throws InterruptedException {
+    TimeUnit.NANOSECONDS.sleep(scheduled - System.nanoTime());
+    try (var response = orders.placeOrder(CART)) {
+        return response.getStatus() == 201
+                ? Duration.ofNanos(System.nanoTime() - scheduled)
+                : MISSED;
+    } catch (RuntimeException failed) {
+        return MISSED;
+    }
+}
+```
+
+- **Constant rate.** Senders that wait for the previous answer slow down with the server and hide the overload.
+- **A failure is a miss.** A rejected or timed-out request stays in the samples as `MISSED`. Dropping it improves
+  the result of a failing server.
+- **The client is not the bottleneck.** Give the rest client a read timeout, and a connection pool larger than the
+  expected number of concurrent requests. Otherwise the test measures its own queue.
+
+### zunit — a single call, in `LimitsIT.java`
+
+For a CLI application the limit covers the whole call, JVM startup included, because that is what the user
+experiences. A load limit belongs to a server and the JUnit example.
+
+```java
+import static orders.Requirement.Rn.*;
+import airhacks.zears.Ears;
+
+static final Duration TIMEOUT = Duration.ofSeconds(10);
+
+void main() {
+    Ears.verify(this::placeOrder);
+}
+
+/// R1: Place an order
+void placeOrder(Ears ears) {
+    ears.shall(R1_3, R1_3.statement(), this::confirmsWithinTwoSeconds);
+}
+
+void confirmsWithinTwoSeconds() throws Exception {
+    submitCart();                                       // warm-up, discarded
+    var slowest = Duration.ZERO;
+    for (var sample = 0; sample < 10; sample++) {
+        var duration = submitCart();
+        slowest = duration.compareTo(slowest) > 0 ? duration : slowest;
+    }
+    assert slowest.toMillis() <= 2000
+            : "expected at most 2000 ms but the slowest of 10 took " + slowest.toMillis() + " ms";
+}
+
+Duration submitCart() throws Exception {
+    var jar = System.getProperty("java.class.path");    // the application JAR, set by zunit
+    var start = System.nanoTime();
+    var process = new ProcessBuilder("java", "-jar", jar, "place-order", "duke-sticker")
+            .redirectErrorStream(true)
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .start();
+    if (!process.waitFor(TIMEOUT)) {
+        process.destroyForcibly();
+        throw new AssertionError("expected an answer but got none within " + TIMEOUT.toSeconds() + " s");
+    }
+    var duration = Duration.ofNanos(System.nanoTime() - start);
+    assert process.exitValue() == 0 : "expected exit code 0 but got " + process.exitValue();
+    return duration;
+}
+```
+
+- **One file for all measured rows.** zunit runs `*IT.java` after the unit tests, but all `*IT.java` files at the
+  same time. Rows in one `Ears.verify` run one after the other, rows in two files distort each other. When the
+  project has other `*IT.java` files, report that the measurement shares the machine with them.
+- **Own timeout.** zunit waits for a hanging test without limit.
+- **Leave it out of quick builds** with `post.build.hook=zunit -skip-it` in `.zb`. A full `zunit` run in the
+  reference environment stays the oracle: a skipped limit is not verified.
+
 ## Playwright — web stacks
 
 No symbols in plain JS — the literal `Rn.m` string stays the trace token, leading the test title

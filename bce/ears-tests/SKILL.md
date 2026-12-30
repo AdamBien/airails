@@ -64,6 +64,8 @@ a **measured row**. The EARS pattern still fixes its shape; four rules are added
   parameterized test at that level, which holds its measured rows; the functional rows stay where they are.
 - **No retry until green.** A row that passes only on repetition is red: report the measured values.
 
+`references/realizations.md` has an example for a load limit (JUnit 5) and for a single call (zunit).
+
 ## Deterministic vs. authored
 
 EARS hands you the *enumeration*, not the *data*. Keep the two honestly separated so the generated
