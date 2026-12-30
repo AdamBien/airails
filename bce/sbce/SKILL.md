@@ -253,6 +253,28 @@ Green build + no structural gap or drift is the only definition of done.
 - The `control` layer and every RP are realization — pure *how* — so they have **no spec section**; only `## Boundary`, `## Requirements`, and `## Entities` map to code.
 - Stack-neutral throughout: no types, transports, framework verbs, or *how*.
 
+## Non-functional requirements
+
+Testability decides where a non-functional requirement goes, never its label. The spec has no section
+for them:
+
+- **Observable behaviour** — security, audit, idempotency, recovery — is an ordinary `Rn.m` or `Sn`: "If the caller is not authenticated, then the BC shall reject the request."
+- **A measurable limit** — response time, throughput, capacity — is an `Rn.m` or `Sn` that follows the limit rules below.
+- **Everything else is no statement.** A choice of means, such as caching, is a `Dn`. A property of the code, or a target only operations can observe such as monthly availability, is a standing rule for the README's `## Conventions`, which the user maintains. An aspiration is `## Vision`.
+
+Ask only about what the user raised — never walk through a checklist of quality attributes.
+
+### Measurable limits
+
+- **Own id.** A limit is never appended to a functional statement: a wrong answer and a slow answer are two `Rn.m` with two verdicts.
+- **Limit in the response, load in the precondition.** "R1.3 — While the BC receives 200 carts per second, the BC shall confirm 99 % of the orders within 500 ms." A limit without a stated load holds for a single request.
+- **Observed at the boundary.** The statement limits what the actor experiences, never a step behind the boundary: no query time, no cache hit rate. The cache is realization.
+- **Placement.** A limit on one op joins that op's group `Rn`; a limit that spans BCs is a system invariant `Sn`.
+- **The number is the user's.** A stated wish such as "fast" is a gap for the clarify loop. Never propose a number as a default.
+- **Repeatable, or not a statement.** Every statement blocks the converged verdict, so the stack's test loop must be able to measure it.
+- **One reference environment.** Limits hold in the environment the README's `## Conventions` names. If none is named, ask the user to add it — never write it.
+- **A missed limit is a gap in the realization.** `apply` closes it in the code or reports the measured value. It never relaxes the limit, reduces the load, or repeats a run until it passes.
+
 ## Prose rules
 
 Every free-text slot is prose this skill writes: the `>` responsibility line, a boundary op's

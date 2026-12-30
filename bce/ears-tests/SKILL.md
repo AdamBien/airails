@@ -51,6 +51,19 @@ status, visible message. Otherwise assert the stated response.
 A `Where` row **enables the feature itself**. Never skip the row when the feature is off: a skipped row is
 missing from the report, and its statement looks covered.
 
+## Measured rows
+
+A statement whose response carries a limit ("within 300 ms", "99 % of the orders within 500 ms") becomes
+a **measured row**. The EARS pattern still fixes its shape; four rules are added:
+
+- **The limit and the load come from the statement**, never from the test author. Sample size, warm-up, and
+  duration are authored: emit a failing stub until they are written.
+- **One verdict per statement.** A percentage or a throughput is computed over all samples of the row and
+  asserted once — never one row per sample. The failure message names the measured value and the limit.
+- **Measure the running system** through its public surface (system-tests). The group then has a second
+  parameterized test at that level, which holds its measured rows; the functional rows stay where they are.
+- **No retry until green.** A row that passes only on repetition is red: report the measured values.
+
 ## Deterministic vs. authored
 
 EARS hands you the *enumeration*, not the *data*. Keep the two honestly separated so the generated
