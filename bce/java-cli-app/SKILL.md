@@ -38,7 +38,7 @@ Two brownfield templates, chosen by one question: does the application need depe
   The template ships: `.zb` with `post.build.hook=zunit`, so every `zb` run compiles, packages, and tests; `src/main/java/airhacks/App.java` as the entry point; `test/` for `*Test.java` zunit scripts; `AGENTS.md` naming the skills that own the rules (`/java-cli-app`, `/sbce`, zb, zunit); `README.md` whose `## About` section — purpose, aspiration, intended capabilities — is the inception seed a bare `/sbce new` bootstraps from.
 - After cloning: set `jar.file.name=[APP_NAME].jar` in `.zb` (the template ships `jar.file.name=app.jar`), update the run command in `README.md` to match, and fill in the `## About` placeholders. zunit reads `jar.dir` and `jar.file.name` from `.zb`, so the renamed JAR stays on its classpath. Rename the `airhacks` organization package only if the user asks for a different one.
 - Build and run with the `/zb` skill — no Maven or Gradle required; zb compiles all `.java` files from `src/main/java/` into `zbo/[APP_NAME].jar`
-- Offer to generate an executable launcher script with the `/java-cli-script` skill so the app runs by name instead of `java -jar zbo/[APP_NAME].jar`
+- Offer to install the application so it runs by name instead of `java -jar zbo/[APP_NAME].jar` (see [Installation](#installation))
 
 ### With Maven-resolved dependencies
 
@@ -52,6 +52,31 @@ Two brownfield templates, chosen by one question: does the application need depe
 - After cloning: set `artifactId` and the assembly plugin's `finalName` in `pom.xml` to `[APP_NAME]` so `mvn package` produces `target/[APP_NAME].jar`, update the run command in `README.md` and `AGENTS.md` to match, delete `JavaTest.java`, and bring `App.java` in line with this skill (`IO.println`, `args` handed to one boundary). Rename the `airhacks` organization package only if the user asks for a different one.
 - Add dependencies to `pom.xml` only after asking — a dependency is an architecture decision, and the template's point is that it has none beyond the test libraries.
 - Build with `mvn package`, run with `java -jar target/[APP_NAME].jar`; the `/zb` and `/zunit` skills do not apply to this variant.
+
+## Installation
+
+An installed application lives in one directory, `~/.[APP_NAME]/` — the directory `/zcfg` reads the global configuration from:
+
+```
+~/.[APP_NAME]/
+  [APP_NAME].jar      # copied from zbo/ or target/
+  [LAUNCHER]          # script generated with /java-cli-script
+  app.properties      # settings of the user, only with /zcfg
+```
+
+- Generate the launcher in the project root with the `/java-cli-script` skill (Convenience Scripts for an Existing java-cli-app or JAR). `[LAUNCHER]` is `[APP_NAME]` without dashes: `hub-time` is started with `hubtime`
+- With `/zcfg`, the name passed to `ZCfg.load` is `[APP_NAME]`, so the JAR and its settings share the directory
+- Copy the JAR and the launcher, then link the launcher once into a directory on the PATH:
+
+```
+mkdir -p ~/.[APP_NAME]
+cp zbo/[APP_NAME].jar [LAUNCHER] ~/.[APP_NAME]/
+sudo ln -s ~/.[APP_NAME]/[LAUNCHER] /usr/local/bin/[LAUNCHER]
+```
+
+- Repeat only the `cp` after a build. The installed copy is independent of the project: a failing build or a moved checkout does not break the command
+- Never overwrite an existing `app.properties`, it belongs to the user
+- Document these commands in the `README.md` of the application; run them only when the user asks for the installation
 
 ## Dependencies
 

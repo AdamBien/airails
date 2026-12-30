@@ -10,6 +10,7 @@ An [AIrails.dev](https://airails.dev) skill for creating and maintaining multi-f
 - Applications needing Maven-resolved dependencies start from the brownfield template https://github.com/AdamBien/java-plain instead — the shortest Maven quickstarter with `App.java`, a `jar-with-dependencies` assembly, JUnit 5, and AssertJ
 - Source-bundled dependencies (no classpath resolution) — common libraries like `org.json`, `zcfg`, `zcl`; Maven only as the fallback for dependencies that cannot be bundled as source
 - Unit testing via the `zunit` skill on the zb template, JUnit 5 with AssertJ on the Maven template
+- Installation in `~/.[APP_NAME]/`, the directory [`zcfg`](../../java/zcfg) reads the settings from: the JAR and a [`java-cli-script`](../../java/java-cli-script) launcher, symlinked into a directory on the PATH
 - Version management using `YYYY-MM-DD.N` convention
 - `App.java` in the organization package as the entry point; `IO.println()` instead of `System.out.println()`
 

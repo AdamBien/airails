@@ -115,11 +115,20 @@ When asked for an executable convenience script for a `/java-cli-app` project or
 - Keep source-file mode and add the JAR to the classpath in the same shebang (the only exception to the no-classpath rule under [Zero Dependencies](#zero-dependencies)):
 
 ```
-#!/usr/bin/env -Sjava\_--source\_25\_-cp\_${HOME}/.app/app.jar
+#!/usr/bin/env -Sjava\_--source\_25\_-cp\_${HOME}/.[APP_NAME]/[APP_NAME].jar
+
+import airhacks.App;
+
+void main(String... args) throws Exception {
+    App.main(args);
+}
 ```
 
 - Locate the JAR via `${HOME}` so the script works for every user, with `\_` instead of blanks (see [Build](#build)); use an absolute path only for a JAR in a fixed system-wide location
-- Delegate to the existing functionality by calling the app's public API. Only fall back to invoking its `main(String[])` when no other entry point exists — calling `main` directly re-runs the app's startup banner and argument parsing
+- A launcher that starts the whole application under its name calls `App.main(args)`, as above: `App` loads the configuration and wires the components, which a direct boundary call skips. It prints no name or version of its own and parses no arguments, the application does both
+- A script that offers only a part of the functionality calls the app's public API. Only fall back to invoking its `main(String[])` when no other entry point exists — calling `main` directly re-runs the app's startup banner and argument parsing
+- `package ... does not exist` at startup means that the JAR is missing at the path in the shebang
+- `/java-cli-app` owns the installation: the JAR and the launcher in `~/.[APP_NAME]/`, and a symlink on the PATH. The name of the symlink cannot contain dashes either
 - If the existing code is not callable from a single-file launcher (e.g., no accessible entry point, tightly coupled logic), recommend refactoring the `java-cli-app` to expose a public API or executable entry point rather than duplicating its behavior in the script
 
 ## Zero Dependencies
