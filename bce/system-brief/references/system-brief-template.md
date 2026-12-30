@@ -72,7 +72,8 @@ line; no fields, no types; a second meaning is a decision -->
 
 ## Invariants
 <!-- rules in domain terms that span two or more capabilities; a rule owned by one capability is a
-note for that capability's brief instead -->
+note for that capability's brief instead; a limit somebody asked for, such as a response time across
+the system, has a number with its unit and the load it must hold under -->
 - <rule, one sentence>
 
 ## Success measures

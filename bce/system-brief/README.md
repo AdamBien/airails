@@ -93,7 +93,7 @@ a value you did not state, and it never divides the system without asking you fi
 | Capabilities | the areas of responsibility the system consists of, one line each: who it is for and what they get; in the order you want them built, and why the first one is first. The skill proposes this list and you confirm or correct it |
 | Interactions | which area relies on which other area or outside system, if you already know; otherwise "none known yet" |
 | Language | the words that appear in more than one area, each defined once, so two areas never mean two things by one word |
-| Invariants | rules that hold across the whole system, not inside one area — e.g. nobody decides their own request |
+| Invariants | rules that hold across the whole system, not inside one area — e.g. nobody decides their own request; or a limit everyone relies on, as a number with its unit — e.g. every answer within 2 seconds while 500 employees use the system |
 | Success measures | how you will know the system delivers; things you can observe, not features |
 | Out of scope | what was considered and deliberately left out, and why |
 | Decisions | each choice with the alternatives rejected — e.g. leave and expenses are separate, because different people own their rules |
