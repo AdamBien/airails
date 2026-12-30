@@ -23,12 +23,19 @@ These are self-contained, single-file Java scripts installed in a PATH directory
 
 - Use Java 25 source-file mode — no build tool, no compilation step
 - Never use the `.java` extension — scripts are executable files with a lowercase filename and a shebang
-- The shebang line is always:
+- The shebang line is by default:
 
 ```
 #!/usr/bin/env -S java --source 25
 ```
 
+- When the shebang references an environment variable, replace every blank after `-S` with `\_`. macOS splits the shebang at blanks, so with blanks `env -S` receives only `java` and the variable is never expanded:
+
+```
+#!/usr/bin/env -Sjava\_-Dname=${USER}\_--source\_25
+```
+
+- Use only the `${NAME}` form: `env` rejects `$NAME`, and `~` reaches `java` as plain text. An unset variable silently expands to an empty string
 - Save with a short, descriptive, lowercase command name (e.g., `jsonformat`, `portcheck`, `sysinfo`)
 - Never use dashes in filenames (e.g., `hello-world`) — Java source-file mode does not support them. Use camelCase instead (e.g., `helloWorld`)
 
@@ -108,9 +115,10 @@ When asked for an executable convenience script for a `/java-cli-app` project or
 - Keep source-file mode and add the JAR to the classpath in the same shebang (the only exception to the no-classpath rule under [Zero Dependencies](#zero-dependencies)):
 
 ```
-#!/usr/bin/env -S java --source 25 -cp /path/to/app.jar
+#!/usr/bin/env -Sjava\_--source\_25\_-cp\_${HOME}/.app/app.jar
 ```
 
+- Locate the JAR via `${HOME}` so the script works for every user, with `\_` instead of blanks (see [Build](#build)); use an absolute path only for a JAR in a fixed system-wide location
 - Delegate to the existing functionality by calling the app's public API. Only fall back to invoking its `main(String[])` when no other entry point exists — calling `main` directly re-runs the app's startup banner and argument parsing
 - If the existing code is not callable from a single-file launcher (e.g., no accessible entry point, tightly coupled logic), recommend refactoring the `java-cli-app` to expose a public API or executable entry point rather than duplicating its behavior in the script
 

@@ -19,7 +19,7 @@ Scripts are single-file source-mode programs ([JEP 458](https://openjdk.org/jeps
 
 | Category | Rule |
 |---|---|
-| **Shebang** | `#!/usr/bin/env -S java --source 25` — never `--enable-preview` |
+| **Shebang** | `#!/usr/bin/env -S java --source 25` — never `--enable-preview`; with variables (`${HOME}`): `\_` instead of blanks |
 | **Filename** | Lowercase, no `.java` extension, camelCase (no dashes) |
 | **Main** | `void main(String... args) throws Exception` |
 | **Naming** | Application name derived via `MethodHandles.lookup().lookupClass().getName()` |
