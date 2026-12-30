@@ -14,6 +14,7 @@ Inputs               -> the `If…then` statements for invalid input: reject and
 Acceptance criteria  -> one EARS statement each: Given = `While…`, When = `When…`, a failing
                         scenario = `If…then`, Then = the `shall` response and its result shape
 Lifecycle            -> `While…` statements
+Measurable limits    -> one statement of its own per limit, in the group of its operation
 Decisions            -> the recorded `Dn` log with rejected alternatives
 
 Cover every scenario, not only the happy path: nothing to act on, an absent target, an external
@@ -55,6 +56,11 @@ order, limit with truncation wording, and empty answer; mark an optional path "(
 ## Lifecycle
 <!-- only if the system keeps state across requests: what starts it, what is reused, when it ends;
 else "none" -->
+- none
+
+## Measurable limits
+<!-- only limits somebody asked for: how fast, or how many at the same time; per operation, a number
+with its unit, and the load it must hold under; else "none" -->
 - none
 
 ## Out of scope
@@ -105,6 +111,9 @@ As a shopper, I want to search the products by a keyword so that I find a suitab
 
 ## Lifecycle
 - none
+
+## Measurable limits
+- `search-products`: 95 % of the searches answered within 1 second, while 100 shoppers search at the same time
 
 ## Out of scope
 - filtering by price, category or brand — a later story

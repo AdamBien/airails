@@ -86,9 +86,13 @@ provenance row of the checklist close that gap.
 5. **Ask one gap per question**, specific over generic, with enumerable options and an "other" escape. When you propose a default, name it — "I'd assume at most 50 results, most relevant first; confirm or correct". Skip what context already answers. No meta-questions about the process.
 6. **Ask what only the human knows**: the result's shape, order, limit and empty answer; each input's parts and which are required; what makes an input invalid; the response when an external system is unavailable; what a repeated request does; who ends kept state and when; the alternatives a decision rejected.
 7. **Answer yourself what is derivable**: operation names (verb-noun from the actor's step), the format, the `capability`/`external` tag of a supporting actor when a package doc names it, the section a fact belongs to.
-8. **Loop.** Each answer can expose the next gap; re-run the checklist after every round. Stop when it passes.
-9. **Park, never guess.** A question the author cannot or will not answer goes under `## Open issues` in their words. That section is the only thing `/sbce new` will ask, so it must hold every unanswered question and no answered one.
-10. **Refuse the how.** If the author offers a type, transport, framework, or file name, keep it out of the brief. If it is really a choice made against alternatives, record the choice in domain terms under `## Decisions`; otherwise drop it and say so.
+8. **Place non-functional requirements by testability**, and only those the author raised — never walk through a checklist of quality attributes:
+   - behaviour an actor can observe, such as rejecting an unauthenticated caller, is an extension or a scenario;
+   - a limit on response time, throughput or capacity goes under `## Measurable limits`. "Fast" is a gap: ask for the number, its unit and the load, and propose no number. When the README's `## Conventions` names no reference environment, put "reference environment not declared" under `## Open issues`;
+   - a property of the code, or a target only operations can observe such as monthly availability, stays out of the brief: say that it belongs in the README's `## Conventions`.
+9. **Loop.** Each answer can expose the next gap; re-run the checklist after every round. Stop when it passes.
+10. **Park, never guess.** A question the author cannot or will not answer goes under `## Open issues` in their words. That section is the only thing `/sbce new` will ask, so it must hold every unanswered question and no answered one.
+11. **Refuse the how.** If the author offers a type, transport, framework, or file name, keep it out of the brief. If it is really a choice made against alternatives, record the choice in domain terms under `## Decisions`; otherwise drop it and say so.
 
 ## Completeness checklist
 
@@ -106,6 +110,7 @@ Run this before emitting; every row maps to a part of the spec that would otherw
 | Per operation the extensions cover: nothing to act on, absent target, external system unavailable, repeated request where it changes state, actor stops responding; optional paths are marked | `If…then`, `Where…` |
 | Every supporting actor is tagged `capability` (naming it) or `external` | the system doc's `## Components` wiring |
 | Lifecycle is `none` or states what starts kept state, what is reused, and when and how it ends | `While…` |
+| Measurable limits is `none` when the author raised none; else each names its operation, a number with its unit, and the load if one was stated | one `Rn.m` per limit |
 | Entities is `none` or lists the stateful nouns this capability owns, names only | `## Entities` |
 | Out of scope lists what was weighed and excluded | closes scope questions |
 | Every decision reads `record: <choice> _(rejected: …)_`; else `none` | the `Dn` log |

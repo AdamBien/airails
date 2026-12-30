@@ -152,9 +152,11 @@ again; a supporting actor tagged `capability` is declared cross-BC wiring for th
 section left blank — nothing else — then author from the brief's own section→spec mapping: named
 operations → `## Boundary`; `Inputs`, `Extensions` and failing `Acceptance criteria` scenarios →
 `If…then` (an invalid input is rejected naming every invalid part unless an extension or scenario
-states another response); optional paths → `Where…`; `Lifecycle` → `While…`; `Entities` →
-`## Entities`. The brief is inception input, not a source of truth: once the spec exists, the spec
-is authoritative.
+states another response); optional paths → `Where…`; `Lifecycle` → `While…`;
+`Measurable limits` → one `Rn.m` per limit in its operation's group (see "Non-functional
+requirements"; a brief without the section has none, so do not ask); `Entities` → `## Entities`.
+The brief is inception input, not a source of truth: once the spec exists, the spec is
+authoritative.
 
 **System brief input — the carving already ran.** A system brief authored with `/system-brief`
 (recognisable by its `## System` … `## Open issues` sections) is the stakeholder conversation

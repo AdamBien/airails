@@ -55,13 +55,14 @@ line. A projected brief shows the whole capability as it is declared now.
 | `## Main scenario` | the ops in `## Boundary` order; per op one step naming the op with the trigger of its `When…shall` statement, then one step "The system …" with the response | projected |
 | `## Inputs` | the `If…then` statements about an invalid or missing input: the input and what makes it invalid | projected |
 | `## Extensions` | every other `If…then` statement, keyed to the step of its op; a `Where…` statement marked `(optional)` | projected |
-| `## Lifecycle` | the `While…` statements; else `none` | projected |
+| `## Lifecycle` | the `While…` statements without a measurable limit; else `none` | projected |
+| `## Measurable limits` | every statement whose response carries a limit on time, throughput or capacity: its op, the limit, and the load; it appears in no other part; else `none` | projected |
 | `## Entities` | `## Entities`; else `none` | projected |
 | `## Out of scope` | `## Out of scope` | projected |
 | `## Decisions` | each `Dn` of the BC's doc that is not superseded, as `record: <choice> _(rejected: …)_`; else `none` | projected |
 | `## Open issues` | no source in the spec | kept |
 
-- **Keep the id.** Every projected step, input and extension ends with the id of its statement in parentheses, `(R1.2)`, so an analyst's comment points at one statement and its test.
+- **Keep the id.** Every projected step, input, extension and limit ends with the id of its statement in parentheses, `(R1.2)`, so an analyst's comment points at one statement and its test.
 - **Keep the nouns.** Rewrite "the BC shall" as "the system" in the present tense and change nothing else; a noun keeps the name it has in the spec.
 - **Drop the rationale.** A `_(why: …)_` and a `## References` entry have no place in the template and are left out.
 

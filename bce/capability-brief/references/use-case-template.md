@@ -14,6 +14,7 @@ Inputs         -> the `If…then` statements for invalid input: reject and name 
                   unless an extension states another response
 Extensions     -> `If…then` statements, one per extension; optional paths -> `Where…`
 Lifecycle      -> `While…` statements
+Measurable limits -> one statement of its own per limit, in the group of its operation
 Entities       -> `## Entities`
 Decisions      -> the recorded `Dn` log with rejected alternatives
 
@@ -58,6 +59,11 @@ optional path "(optional)"; "*" = any step -->
 ## Lifecycle
 <!-- state or an external resource kept across calls: what starts it, what is reused, when and how
 it ends; else "none" -->
+- none
+
+## Measurable limits
+<!-- only limits somebody asked for: how fast, or how many at the same time; per operation, a number
+with its unit, and the load it must hold under; else "none" -->
 - none
 
 ## Entities
@@ -127,6 +133,9 @@ it ends; else "none" -->
 
 ## Lifecycle
 - one selection per shopper, started at the first selected product, kept across visits until purchase, quit or expiry after the inactivity period
+
+## Measurable limits
+- none
 
 ## Entities
 - Selection, Order

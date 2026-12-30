@@ -15,7 +15,7 @@ answers are recorded once.
 - **Any text as input** — a sentence, notes, an email, a requirements document. The minimum is one outcome the system should deliver; everything else is asked. Text naming only a solution is answered with one question for the outcome; text spanning several capabilities with a choice of which to brief. The input's form never lowers the checklist and never changes the output: always a use case or a user story
 - Mode omitted: the skill routes by the input's shape (kept state or several calls → use case, an addition to an existing capability → story) and switches when the shape changes. Mode given: the author's choice stands; when the input outgrows it, the skill warns and asks instead of switching
 - An **interview** that fills the template from the author's words — only what they state; a value they did not state is asked as a proposed default, vague wording ("a few", "fast") is a gap, and contradicting passages become one question — reads back what it took from the input so a misreading is corrected before it counts, scans the repository read-only (existing package docs, the system doc's decisions and language, whether a stack is declared), reports what it found — existing capabilities and operations that overlap the request, reuse candidates, overloaded terms and name clashes — then asks one gap per question — only what a human can answer: result shape, input parts and validation, repeated requests, external failures, lifecycle end, rejected alternatives
-- A **completeness checklist** every brief passes before it is emitted: every entry stated in the input or confirmed in the interview, none inferred; no unacknowledged overlap with an existing capability and no overloaded term, every actor step named as an operation, every input with its parts, every operation with its failure cases, every supporting actor tagged as a capability or external, lifecycle and entities stated or `none`, decisions with rejected alternatives, open issues holding only unanswered questions
+- A **completeness checklist** every brief passes before it is emitted: every entry stated in the input or confirmed in the interview, none inferred; no unacknowledged overlap with an existing capability and no overloaded term, every actor step named as an operation, every input with its parts, every operation with its failure cases, every supporting actor tagged as a capability or external, lifecycle, measurable limits and entities stated or `none`, decisions with rejected alternatives, open issues holding only unanswered questions
 - Stack-neutral — what the system promises, never how it is built; a type, transport or framework offered by the author is kept out
 - The brief is **inception input, not a source of truth** — the same status as the README seed `/sbce new` reads. Once the spec exists in the package doc, the spec is authoritative; [`sbce-to-briefs`](../sbce-to-briefs) regenerates current briefs from the specs on request
 - Templates: [references/use-case-template.md](references/use-case-template.md), [references/user-story-template.md](references/user-story-template.md); each carries a filled example and states how its sections become the spec
@@ -84,6 +84,7 @@ system must remember, the skill suggests switching to a use case.
 | Inputs | each piece of information the person provides: its parts, which parts are mandatory, and when it counts as invalid. Invalid information is always rejected, naming what is wrong |
 | Extensions | everything else that can go wrong or go differently, tied to its step: nothing to act on, something missing, an outside party unavailable, the same request sent twice, the person walking away. Optional paths are marked |
 | Lifecycle | what the system remembers between steps, and when that starts and ends — e.g. a selection kept until purchase or expiry; otherwise `none` |
+| Measurable limits | how fast an answer must come, or how many people must be served at the same time, as a number with its unit — e.g. an answer within 1 second while 100 shoppers search; `none` when nobody asked for one |
 | Entities | the things the system keeps track of, names only — e.g. Selection, Order |
 | Out of scope | what was considered and deliberately left out |
 | Decisions | each choice with the alternatives rejected — e.g. payment is taken only at confirmation, not when the card details are entered |
@@ -133,6 +134,9 @@ system must remember, the skill suggests switching to a use case.
 ## Lifecycle
 - one request per submission, pending from submission until approved, rejected or withdrawn; an approved request ends after its last day or when withdrawn before its first day
 
+## Measurable limits
+- none
+
 ## Entities
 - LeaveRequest
 
@@ -161,7 +165,7 @@ system must remember, the skill suggests switching to a use case.
 | Capability | the business area; whether it is new or extended; what it relies on; the things it keeps track of. The skill names the requests the story adds |
 | Inputs | as in the use case |
 | Acceptance criteria | one short scenario per behaviour: *Given* the situation, *When* the person does something, *Then* the system answers. Cover the failures too: nothing found, an outside party unavailable, a repeated request. The *Then* of the success scenario states the exact result |
-| Lifecycle, Out of scope, Decisions, Open issues | as in the use case |
+| Lifecycle, Measurable limits, Out of scope, Decisions, Open issues | as in the use case |
 
 ### What stays out
 
