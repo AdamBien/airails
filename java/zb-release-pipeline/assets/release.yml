@@ -26,9 +26,24 @@ jobs:
       - name: Fetch zb
         run: curl -fL -o zb.jar https://github.com/AdamBien/zb/releases/latest/download/zb.jar
 
+      # On the PATH before the build, because zb may run zunit as its post-build hook.
+      - name: Fetch zunit
+        run: |
+          curl -fL --retry 8 --retry-delay 5 --retry-all-errors \
+            -o zunit \
+            https://raw.githubusercontent.com/AdamBien/zunit/main/zunit
+          chmod +x zunit
+          echo "$PWD" >> "$GITHUB_PATH"
+
       - name: Build
         working-directory: __BUILD_DIR__
         run: java -jar __ZB_JAR_REF__
+
+      # The hook of zb only warns when a test fails or zunit is missing. This step
+      # is the gate: without it a red suite would still be released.
+      - name: Test
+        working-directory: __BUILD_DIR__
+        run: zunit
 
       - name: Create Release
         env:

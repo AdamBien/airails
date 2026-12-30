@@ -132,7 +132,7 @@ One capability spec equals one business component, and the spec is the boundary 
 - [**python-to-java**](java/python-to-java) — Converts Python scripts to zero-dependency Java 25 CLI programs
 - [**enterprisifier**](java/enterprisifier) — Deliberately overengineers code with maximum patterns, indirections, and abstractions, for comedic or educational purposes
 - [**zb**](java/zb) — Zero Dependencies Builder for compiling, building, and packaging Java 21+ projects
-- [**zb-release-pipeline**](java/zb-release-pipeline) — GitHub Actions pipeline that builds a zb project and publishes the JAR as a GitHub Release
+- [**zb-release-pipeline**](java/zb-release-pipeline) — GitHub Actions pipeline that builds and tests a zb project and publishes the JAR as a GitHub Release
 - [**zargs**](java/zargs) — Zero-dependency, enum-based argument parsing for Java CLI applications
 - [**zcfg**](java/zcfg) — Zero Dependency Configuration Utility for loading properties and application configuration
 - [**zcl**](java/zcl) — Zero-dependency Colour Logger for colored terminal output in Java applications

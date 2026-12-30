@@ -1,6 +1,6 @@
 # zb-release-pipeline
 
-A Claude skill that generates a GitHub Actions workflow for [zb](https://github.com/AdamBien/zb) (Zero Dependencies Builder) projects. The generated pipeline builds the project against the latest `zb.jar` and publishes a GitHub Release with the produced JAR attached.
+A Claude skill that generates a GitHub Actions workflow for [zb](https://github.com/AdamBien/zb) (Zero Dependencies Builder) projects. The generated pipeline builds the project against the latest `zb.jar`, runs its tests with [zunit](https://github.com/AdamBien/zunit), and publishes a GitHub Release with the produced JAR attached. A failing test stops the release.
 
 ## What It Generates
 
@@ -11,9 +11,10 @@ flowchart LR
     A[push to main /<br/>workflow_dispatch] --> B[checkout]
     B --> C[setup-java<br/>corretto]
     C --> D[read version.txt]
-    D --> E[download latest zb.jar]
+    D --> E[download latest<br/>zb.jar and zunit]
     E --> F[java -jar zb.jar]
-    F --> G[gh release create<br/>v&lt;version&gt;.&lt;run_number&gt;]
+    F --> T[zunit]
+    T -->|all tests pass| G[gh release create<br/>v&lt;version&gt;.&lt;run_number&gt;]
 ```
 
 ## Detection
@@ -28,6 +29,12 @@ The skill inspects the repository to resolve six template placeholders:
 | Version file | `version.txt` in the build directory, else repo root |
 | zb.jar reference | Relative path from the build directory back to the repo root |
 | Java version | `25` by default, or the level pinned in the build config |
+
+## Test Gate
+
+zb runs `post.build.hook=zunit` after a build, but exits with `0` even when a test fails or zunit is missing. The pipeline therefore runs `zunit` as its own step, and a failing test ends the job before the release.
+
+A project without zunit tests gets a workflow without the two zunit steps, because zunit fails when it finds no test. The skill reports that its releases are not gated.
 
 ## Release Output
 
@@ -53,5 +60,5 @@ A `version.txt` (single line, e.g. `1.0.0`) is required for the release tag. If 
 
 - The JDK is Amazon Corretto, installed by `actions/setup-java`.
 - No secrets required — the workflow uses the built-in `GITHUB_TOKEN` with `permissions: contents: write`.
-- The pipeline always builds against the latest `zb.jar` release, so projects track zb improvements without manual bumps.
-- No caching, matrices, or test steps are added — zb projects are zero-dependency and build in seconds. Tests run via the zb post-build hook.
+- The pipeline always uses the latest `zb.jar` release and zunit from its `main` branch, so projects track improvements without manual bumps.
+- No caching or matrices are added — zb projects are zero-dependency and build in seconds.
