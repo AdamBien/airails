@@ -8,16 +8,19 @@ Generate and run zunit tests for a java-cli-app project using $ARGUMENTS. Apply 
 
 ## What is zunit
 
-zunit is a zero-dependency test runner. It discovers `*Test.java` source files and runs each directly via `java --source 25`. No compilation step, no JUnit, no framework.
+zunit is a zero-dependency test runner. It discovers `*Test.java` and `*IT.java` source files and runs each directly via `java --source 25`. No compilation step, no JUnit, no framework.
 
 ## Test Convention
 
-- **Test files**: name ends with `Test.java`, placed in `test/` directory
+- **Unit tests**: name ends with `Test.java`, placed in `test/` directory
+- **Integration tests**: name ends with `IT.java`, same directory — for tests that start the application, need an external system, or measure time
 - Each test file is a **self-contained Java source script** with `void main()`
 - Tests run via `java --source 25 --class-path <classpath>`
 - Failure: any thrown exception or non-zero exit = failed
 - Success: clean exit with code 0
-- All test files run **concurrently** in separate JVMs
+- Every test file runs in a separate JVM, in two phases: all `*Test.java` files **concurrently**, then all `*IT.java` files **concurrently**
+- zunit has no timeout: a test that can hang sets its own
+- The output of a test is printed only when it fails
 
 ## Test File Structure
 
@@ -60,6 +63,12 @@ Caveat: `assert` only executes with assertions enabled. Running a test file dire
 
 When the tests come from EARS statements with ids (`R1.2`, e.g. an `/sbce` spec), use [zears](https://github.com/AdamBien/zears) — a single source file copied to `test/airhacks/zears/Ears.java` that reports a verdict per id, so one failure does not hide the next. `/ears-tests` owns the mapping, the copy command, and the test shape. Keep plain `assert` for all other tests.
 
+## Tests That Measure Time
+
+- Put every measurement of the project into one file, `LimitsIT.java`. Concurrent test files compete for the CPU and distort the values; within one file the measurements run one after the other
+- Never measure in a `*Test.java`
+- For a limit from an EARS statement (`R1.3`), `/ears-tests` has the rules and an example
+
 ## Test Discovery for java-cli-app Projects
 
 ### Directory Layout
@@ -69,7 +78,8 @@ project-root/
 ├── src/main/java/          # main source (compiled by zb)
 ├── test/                   # zunit test sources
 │   ├── SomethingTest.java
-│   └── AnotherTest.java
+│   ├── AnotherTest.java
+│   └── LimitsIT.java       # integration test, runs after the unit tests
 ├── zbo/[APP_NAME].jar      # zb output, name set by jar.file.name in .zb (classpath)
 └── .zb                     # zb config
 ```
@@ -85,7 +95,7 @@ zunit resolves the classpath from `.zb` (`jar.dir` + `jar.file.name`), falling b
 3. Name test files descriptively: `ParserTest.java`, `ValidationTest.java`, `OutputTest.java`
 4. Test public behavior, not internal implementation
 5. Include both happy path and error/edge cases
-6. Keep each test file focused — prefer multiple small test files over one large file (they run concurrently)
+6. Keep each test file focused — prefer multiple small test files over one large file (they run concurrently) — except measurements, see [Tests That Measure Time](#tests-that-measure-time)
 
 ## Test File Rules
 
@@ -109,8 +119,10 @@ When tests make network calls using `java.net.http.HttpClient`, always set expli
 After generating test files:
 
 1. **Build first**: `zb` (compiles main sources into `zbo/[APP_NAME].jar`, per `jar.file.name` in `.zb`)
-2. **Run tests**: `zunit` (discovers `test/*Test.java`, runs against the JAR resolved from `.zb`)
+2. **Run tests**: `zunit` (discovers `test/*Test.java` and `test/*IT.java`, runs against the JAR resolved from `.zb`)
 3. Alternatively: `zb && zunit`
+
+Use `zunit -skip-it` to run the unit tests only, for example as `post.build.hook=zunit -skip-it` in `.zb`. Run the full `zunit` before you report the tests as green.
 
 Use `zunit -verbose` to debug classpath or discovery issues.
 
