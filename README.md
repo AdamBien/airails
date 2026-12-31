@@ -35,7 +35,7 @@ Bundles are agent-neutral subsets, one zip per bundle in the rolling [skills rel
 | Bundle | Contents |
 |---|---|
 | `java-server` | core + microprofile-server, continuous-testing, aws-cdk, java-conventions, concerns, jdbc-persistence, jakarta-persistence, jakarta-data-persistence, memory-persistence |
-| `java-cli` | core + java-cli-app, java-cli-script, java-conventions, concerns, zb, zb-release-pipeline, zargs, zcfg, zcl, zjson, zsigv4, zunit, zhtmldb, zllm-scripts, jdbc-persistence, memory-persistence |
+| `java-cli` | core + java-cli-app, java-cli-script, java-conventions, concerns, zb, zb-release-pipeline, zargs, zcfg, zcl, zjson, zsigv4, zunit, bug-fix, zhtmldb, zllm-scripts, jdbc-persistence, memory-persistence |
 | `web` | core + web-conventions, javascript-conventions, web-static, web-sprinkles, web-components, web-system-tests, web-latest, web-pwa, web-performance-reviewer, web-standards-reviewer |
 | `migrations` | core + migration-advisor, concept-extractor, concept-clarifier, bc-carver, concept-annotator, characterization-tests, simplifier, java-conventions, concerns, java-distiller, python-to-java |
 | `fullstack` | `sbce` + `documentation` + `java-server` + `web` — from system brief to a running, documented backend and frontend |
@@ -140,6 +140,7 @@ One capability spec equals one business component, and the spec is the boundary 
 - [**zjson**](java/zjson) — JSON parsing and generation by copying the org.json source into the project, no Maven/Gradle dependency
 - [**zsigv4**](java/zsigv4) — AWS access without the AWS SDK: Signature Version 4 for `java.net.http` by copying one source file into the project
 - [**zunit**](java/zunit) — Generates and runs zunit tests for java-cli-app projects
+- [**bug-fix**](java/bug-fix) — Bug fixes with proof in zb projects: a test that fails without the fix, the smallest change, and all tests green, checked by the zfix script
 - [**zllm-scripts**](java/zllm-scripts) — Read-only, root-confined replacements for find, grep, cat, and clipboard commands, plus a JavaScript import inventory, that agents and composing skills run instead of OS shell commands
 
 ### Web

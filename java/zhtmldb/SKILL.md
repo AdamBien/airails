@@ -1,6 +1,6 @@
 ---
 name: zhtmldb
-description: Use zhtmldb, a zero-dependency single-file Java 25 CLI, as an agent's persistent datastore — notes, memory, task lists, logs, configuration, research findings, any key-value records that must survive the session. Records are XHTML pages in a folder, so the data is browsable, diffable with git and parseable as XML without a client library. Use whenever an agent needs to remember, store, look up, append to or track structured records across runs, when the user says "zhtmldb", "store this", "remember that", "log this", "keep a list of", "track these", "look up what we stored", or when a task needs lightweight persistence without a database server, JSON files or SQLite. Also use when a dedicated table CLI (a symlink such as `talks`, `notes`, `todos`) is on PATH.
+description: Use zhtmldb, through the tools of its MCP server (zhtmldb-mcp) or its zero-dependency Java 25 CLI, as an agent's persistent datastore — notes, memory, task lists, logs, configuration, research findings, any key-value records that must survive the session. Records are XHTML pages in a folder, so the data is browsable, diffable with git and parseable as XML without a client library. Use whenever an agent needs to remember, store, look up, append to or track structured records across runs, when the user says "zhtmldb", "store this", "remember that", "log this", "keep a list of", "track these", "look up what we stored", or when a task needs lightweight persistence without a database server, JSON files or SQLite. Also use when a dedicated table CLI (a symlink such as `talks`, `notes`, `todos`) is on PATH.
 argument-hint: "[what to store or look up, and in which table]"
 ---
 
@@ -13,7 +13,23 @@ zhtmldb is a key-value datastore whose storage format is also its UI: every reco
 - Source: https://github.com/AdamBien/zhtmldb
 - Requires: Java 25+ on PATH (`java -version`)
 
-## Setup
+## Choose the Access Path
+
+Decide this before the first read or write, because the MCP server and the CLI can point to different databases:
+
+1. **The MCP tools are available** (`list-tables`, `find-records`, `read-record`, `store-record`, `define-table`, from `zhtmldb-mcp` or a server registered under an alias such as `notes`): use them. Load them first if the client defers tools. Do not install the CLI.
+2. **The server is configured but unreachable:** retry once, then tell the user. Never fall back to the CLI on your own: it would write to a new, empty database while the existing records stay behind the server.
+3. **No server is configured, or the task needs what only the CLI offers** (deleting, pipes, scripts, dedicated commands): use the CLI, as described from [CLI Setup](#cli-setup) on.
+
+With either path, look before you write: list the tables, reuse one whose fields fit, and check how its records are filled in. Todos may already live in `notes` with `category=todo`, so do not create a `todos` table next to them.
+
+The MCP tools describe their own parameters. They differ from the CLI in these points:
+
+- Keys have to match exactly, abbreviations do not work. Look keys up with `find-records`.
+- `find-records` cuts values longer than 200 characters and lists their fields under `cut`. `read-record` returns them in full, so read the record before you rewrite such a value.
+- Nothing can be deleted. Removing records, fields or tables is left to the user and the CLI, which has to run with the `db.dir` of the server.
+
+## CLI Setup
 
 Check for the tool before the first command; install it when missing:
 
@@ -34,7 +50,7 @@ The database root is the current directory unless `db.dir` is set. Decide the ro
 
 Precedence is global file, then local file, then `-D`; the last one wins.
 
-## Command Contract
+## CLI Command Contract
 
 ```
 zhtmldb <table> set <key> <field>=<value>...   store fields, merged into the record
@@ -55,7 +71,7 @@ Terms: `<text>` matches any field value or the key, `<field>=<text>` one field, 
 
 Names for tables, keys and fields: letters, digits, `_`, `-`. `index` is reserved. Values are arbitrary text, including newlines.
 
-## Reading Output Correctly
+## Reading CLI Output Correctly
 
 - stdout carries data only. The version banner, `stored:`/`added:`/`removed:` confirmations and errors go to stderr, ANSI colored. Capture stdout for data and read stderr for the outcome.
 - Exit code 0 on success, 1 on a missing table or key, no match, ambiguous key, or usage error. Check it rather than parsing error text.
@@ -64,6 +80,8 @@ Names for tables, keys and fields: letters, digits, `_`, `-`. `index` is reserve
 
 ## Rules
 
+Rules 1 to 7 are about the CLI, 8 and 9 apply to the MCP tools as well.
+
 1. **Declare columns before `add`.** `add` needs a column order and fails without one. Run `zhtmldb <table> columns title,body` once; the order also drives positional `set` and how fields appear in `get`, `list` and the index label.
 2. **Keys are abbreviated on `set`, `get` and `rm`.** An exact key wins; otherwise the argument is a substring of stored keys and has to match exactly one. Several matches exit 1 listing the candidates. On `set`, a new key that is a substring of an existing one updates that record instead of creating one, so check `keys` before choosing short new keys in a table with timestamp records.
 3. **Append with `+=` for logs.** `field+=value` joins with a newline and works on a missing field too, so a `log` or `history` field grows without a read-modify-write.
@@ -71,7 +89,7 @@ Names for tables, keys and fields: letters, digits, `_`, `-`. `index` is reserve
 5. **Values containing commas go through `add` or `field=value`,** never through positional CSV `set`, which splits on every comma.
 6. **Look up with `find`, not `list`.** `find` prints `key<TAB>label` where the label is the first column's value, so a pipeline sees what a hit is about. `cut -f1` and feed the key to `get`.
 7. **Read the pages directly when it is cheaper.** `<table>/<key>.html` is well-formed XML with the record in `<dl>`; `index.html` links every record by label. `grep -l` across a table folder is a valid query.
-8. **Do not write pages by hand.** The CLI keeps every page well-formed, escapes values and regenerates both indexes atomically. A hand edit that breaks the XML makes the whole table unreadable to the tool.
+8. **Do not write pages by hand.** The CLI and the MCP server keep every page well-formed, escape values and regenerate both indexes atomically. A hand edit that breaks the XML makes the whole table unreadable to the CLI, and that record to the MCP server.
 9. **Do not store secrets.** Pages are plain text meant to be committed and browsed.
 
 ## Dedicated CLIs
@@ -88,7 +106,7 @@ notes find persona | cut -f1
 
 Prefer a persona whenever an agent works with one table repeatedly: the commands read as domain vocabulary and the database location travels with the name. Put the symlink on PATH, never inside the database root, where it would collide with the table folder of the same name.
 
-## Recipes
+## CLI Recipes
 
 Task tracking:
 
@@ -117,7 +135,7 @@ zhtmldb findings find confidence=high | cut -f2-
 
 ## Verification
 
-After writing, confirm the record from the tool's point of view, not by trusting the confirmation line:
+After writing, confirm the record from the tool's point of view, not by trusting the confirmation line. With the MCP tools, call `read-record`; with the CLI:
 
 ```bash
 zhtmldb <table> get <key>
