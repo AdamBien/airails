@@ -13,6 +13,7 @@ A test that only ever ran together with the fix may pass without the fix too. Th
 - `/zunit` — how a test looks
 - `/sbce` and `/ears-tests` — the requirement a bug breaks, when the project has a spec
 - `/java-conventions` and `/bce` — how the fix looks
+- `/performance-round` — when the fix touches a path that every operation takes
 - The project's own `README.md` and `AGENTS.md` win over this skill
 
 ## Before the First Change
@@ -27,12 +28,12 @@ A test that only ever ran together with the fix may pass without the fix too. Th
 
 1. **Find the cause.** Reproduce the bug, then follow it to the line that causes it. The place where the error shows is often not the place where it starts.
 2. **Name the broken promise.** With an SBCE spec, find the statement `Rn.m` that the bug breaks. If no statement covers it, propose one and wait for the approval of the user: without a statement, the behavior may be intended.
-3. **Respect the hot path.** If the project has a process for performance changes and the fix will touch a path it covers, open that process now: it measures the code before the change, and may start only while all tests pass, so it comes before the new test.
+3. **Respect the hot path.** If the project measures its performance, with `/performance-round` or a process of its own, and the fix will touch a path that every operation takes, open a round now, with the expectation that no metric changes: it measures the code before the change, and may start only while all tests pass, so it comes before the new test.
 4. **Write the test.** Add the smallest case that shows the bug, to the existing test file of that concern where there is one. Label it with `Rn.m` if there is a spec. Keep the assertion style the project already has, a bug fix does not introduce `Ears`. Other inputs that go wrong for the same cause get their own case, as far as the spec defines their result. Report the rest as open questions.
 5. **Run `zfix`.** It exits with 1 and reports that the test catches the bug. Read the reason it prints: it has to be the reported bug, not a typing error in the test or a missing file. With several new cases, prove each one, see [Several Cases](#several-cases).
 6. **Fix the cause** with the smallest change. No cleanup, no renaming, no second bug. If you find another input with the same cause now, add its case and prove it the same way: `zfix` runs the test with the last commit also when the fix is there.
 7. **Run `zfix` again.** Only exit code 0 means fixed. Then run `zb`: `zfix` leaves the JAR of the project alone, so it still holds the bug.
-8. **End the performance process**, if step 3 opened one, the way the project describes it.
+8. **End the round**, if step 3 opened one: measure the fix and write the decision, as `/performance-round` or the project describes it.
 9. **Stop and report.** The user reviews and commits the fix together with its test. Then the next bug starts.
 
 If a test fails in step 7, the cause was probably a different one. Undo your own change of the code, keep the test, and go back to step 1, so that failed attempts do not pile up in the fix. After three attempts, stop and report what you tried and learned.

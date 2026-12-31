@@ -8,7 +8,7 @@ Makes a [zb](../zb) project faster or smaller in rounds of one change each. The 
 flowchart LR
     A[zround start:<br/>test and profile] --> B[write the<br/>expectation]
     B --> C[one change]
-    C --> D{zround check:<br/>worse?}
+    C --> D{zround check:<br/>worse or unclear?}
     D -->|no| E[write the<br/>decision]
     D -->|yes| F{zround confirm:<br/>worse alone?}
     F -->|no, chance| E
@@ -29,7 +29,9 @@ The agent makes one change at a time and leaves the commit to you. A full check 
 ## Requirements
 
 - a project with a `.zb` file and [zunit](../zunit) tests
+- sources in `src/main/java` or `src`, tests in `src/test/java` or `test`
+- no test that starts the application with `-jar`: zround runs the tests with a folder of classes, not with the JAR
 - a benchmark, a script with a name that ends with `Bench`; the agent creates one with you from the template of zround
-- git, [zunit](https://github.com/AdamBien/zunit) and [zround](https://github.com/AdamBien/zround#installation) on the PATH
+- git, [zb](https://github.com/AdamBien/zb), [zunit](https://github.com/AdamBien/zunit) and [zround](https://github.com/AdamBien/zround#installation) on the PATH
 
 For wrong results, use [bug-fix](../bug-fix).
