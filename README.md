@@ -35,7 +35,7 @@ Bundles are agent-neutral subsets, one zip per bundle in the rolling [skills rel
 | Bundle | Contents |
 |---|---|
 | `java-server` | core + microprofile-server, continuous-testing, aws-cdk, java-conventions, concerns, jdbc-persistence, jakarta-persistence, jakarta-data-persistence, memory-persistence |
-| `java-cli` | core + java-cli-app, java-cli-script, java-conventions, concerns, zb, zb-release-pipeline, zargs, zcfg, zcl, zjson, zsigv4, zunit, bug-fix, performance-round, zhtmldb, zllm-scripts, jdbc-persistence, memory-persistence |
+| `java-cli` | core + java-cli-app, java-cli-script, java-conventions, concerns, zb, zb-release-pipeline, zb-central-pipeline, zargs, zcfg, zcl, zjson, zsigv4, zunit, bug-fix, performance-round, zhtmldb, zllm-scripts, jdbc-persistence, memory-persistence |
 | `web` | core + web-conventions, javascript-conventions, web-static, web-sprinkles, web-components, web-system-tests, web-latest, web-pwa, web-performance-reviewer, web-standards-reviewer |
 | `migrations` | core + migration-advisor, concept-extractor, concept-clarifier, bc-carver, concept-annotator, characterization-tests, simplifier, java-conventions, concerns, java-distiller, python-to-java |
 | `fullstack` | `sbce` + `documentation` + `java-server` + `web` — from system brief to a running, documented backend and frontend |
@@ -103,7 +103,7 @@ The skills compose in layers. Each layer fixes one set of decisions; the layers 
 Outside the sequence:
 
 - **Exclusive grounding** — the selection rule for layers 4 and 5: standards first, zero dependencies, no build step. The model's prior on public standards, gated by the Baseline snapshot in [web-conventions](web/web-conventions).
-- **Controlled decompression** — modifiers reopen one decision each: [showtime](bce/showtime) skips verification, [web-latest](web/web-latest) lifts the Baseline policy, [web-pwa](web/web-pwa) adds offline support, [web-performance-reviewer](web/web-performance-reviewer), [web-standards-reviewer](web/web-standards-reviewer), and [bce-reviewer](bce/bce-reviewer) add opt-in reviews. Transformers apply layers 3–5 to existing code: [java-distiller](java/java-distiller), [python-to-java](java/python-to-java), [simplifier](migrations/simplifier); [enterprisifier](java/enterprisifier) inverts them.
+- **Controlled decompression** — modifiers reopen one decision each: [web-latest](web/web-latest) lifts the Baseline policy, [web-pwa](web/web-pwa) adds offline support, [web-performance-reviewer](web/web-performance-reviewer), [web-standards-reviewer](web/web-standards-reviewer), and [bce-reviewer](bce/bce-reviewer) add opt-in reviews. Transformers apply layers 3–5 to existing code: [java-distiller](java/java-distiller), [python-to-java](java/python-to-java), [simplifier](migrations/simplifier); [enterprisifier](java/enterprisifier) inverts them.
 - **Recovery and projection** — [system-brief](bce/system-brief) carves a greenfield system into capabilities with its stakeholders, [capability-brief](bce/capability-brief) captures each as a use case or user story and feeds layer 2; [code-to-sbce](bce/code-to-sbce) recovers the spec delta from code that changed first, and [sbce-to-briefs](bce/sbce-to-briefs) projects the specs back into briefs; the migration skills recover domain vocabulary from legacy code and feed it likewise: [concept-extractor](migrations/concept-extractor), [concept-clarifier](migrations/concept-clarifier), [bc-carver](migrations/bc-carver), [concept-annotator](migrations/concept-annotator), routed by [migration-advisor](migrations/migration-advisor). [readme](documentation/readme), [bce-diagrams](documentation/bce-diagrams), [mermaid](documentation/mermaid), [drawio](documentation/drawio), and [outline](documentation/outline) render layers 2 and 3 for humans; [bce-evolution](documentation/bce-evolution) replays how they changed over the git history.
 
 ## What's Inside
@@ -133,6 +133,7 @@ One capability spec equals one business component, and the spec is the boundary 
 - [**enterprisifier**](java/enterprisifier) — Deliberately overengineers code with maximum patterns, indirections, and abstractions, for comedic or educational purposes
 - [**zb**](java/zb) — Zero Dependencies Builder for compiling, building, and packaging Java 21+ projects
 - [**zb-release-pipeline**](java/zb-release-pipeline) — GitHub Actions pipeline that builds and tests a zb project and publishes the JAR as a GitHub Release
+- [**zb-central-pipeline**](java/zb-central-pipeline) — GitHub Actions pipeline that builds and tests a zb project and publishes the JAR to Maven Central with zcentral, without Maven
 - [**zargs**](java/zargs) — Zero-dependency, enum-based argument parsing for Java CLI applications
 - [**zcfg**](java/zcfg) — Zero Dependency Configuration Utility for loading properties and application configuration
 - [**zcl**](java/zcl) — Zero-dependency Colour Logger for colored terminal output in Java applications
@@ -166,7 +167,6 @@ One capability spec equals one business component, and the spec is the boundary 
 - [**microprofile-server**](bce/microprofile-server) — Architecture and coding conventions for long-running MicroProfile/Jakarta EE server applications using BCE pattern
 - [**aws-cdk**](bce/aws-cdk) — Create and review Java AWS CDK v2 infrastructure with BCE layering: thin stacks over reusable constructs, business components named after AWS services, region pinning, `grant*` permissions, and synthesis-based tests
 - [**continuous-testing**](bce/continuous-testing) — Test-driven loop on top of microprofile-server: builds, starts the server, and runs Unit, Integration, and System Tests after every change
-- [**showtime**](bce/showtime) — Live coding mode on top of any project skill: generates code without running tests or builds, for demos and workshops
 
 ### Migrations
 
