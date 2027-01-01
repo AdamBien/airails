@@ -1,0 +1,95 @@
+name: Publish to Maven Central
+
+# Manual dispatch only, deliberately. A published Central version can never be
+# replaced or deleted, so nothing automatic may reach this workflow — including
+# release.yml, whose tags are created with GITHUB_TOKEN and therefore do not
+# trigger workflow runs.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two concurrent uploads of the same coordinates would race for a version that
+# only one of them can ever own.
+concurrency:
+  group: central-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Ahead of the republish guard only because that guard is a Java 25 source
+      # script and the runner image has no JDK 25 of its own. The cost is that a
+      # taken version is discovered after the toolchain is provisioned and the
+      # signing key imported, rather than before.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: '__JAVA_VERSION__'
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+
+      # Central rejects a duplicate anyway, but only after a build, a signing
+      # pass and an upload. published reads .zb and version.txt from the
+      # build directory and exits 0 when the coordinates are already taken, 1 when
+      # they are free, and 2 when it got no usable answer. Only a clear "free" goes on.
+      - name: Refuse to republish an existing version
+        working-directory: __BUILD_DIR__
+        run: |
+          answer=0
+          "$GITHUB_WORKSPACE/.github/workflows/published" || answer=$?
+          case "$answer" in
+            1) ;;
+            0) echo "That version is immutable. Run zbump, commit, then dispatch again."
+               exit 1 ;;
+            *) echo "Cannot tell whether that version is published. Dispatch again later."
+               exit 1 ;;
+          esac
+
+      - name: Fetch zb
+        run: |
+          curl -fL --retry 8 --retry-delay 5 --retry-all-errors \
+            -o zb.jar \
+            https://github.com/AdamBien/zb/releases/latest/download/zb.jar
+
+      # On the PATH before the build, because zb may run zunit as its post-build hook.
+      - name: Fetch zunit
+        run: |
+          curl -fL --retry 8 --retry-delay 5 --retry-all-errors \
+            -o zunit \
+            https://raw.githubusercontent.com/AdamBien/zunit/main/zunit
+          chmod +x zunit
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      - name: Build
+        working-directory: __BUILD_DIR__
+        run: java -jar __ZB_JAR_REF__
+
+      # The hook of zb only warns when a test fails or zunit is missing. This step is
+      # the only test gate, and it runs against the JAR zcentral is about to publish.
+      - name: Test
+        working-directory: __BUILD_DIR__
+        run: zunit
+
+      - name: Fetch zcentral
+        run: |
+          curl -fL --retry 8 --retry-delay 5 --retry-all-errors \
+            -o zcentral \
+            https://raw.githubusercontent.com/AdamBien/zcentral/main/zcentral
+          chmod +x zcentral
+          echo "$PWD" >> "$GITHUB_PATH"
+
+      # Uploads and waits for the validation, leaving the irreversible step to a
+      # human: https://central.sonatype.com/publishing/deployments
+      - name: Publish to Central
+        working-directory: __BUILD_DIR__
+        run: zcentral -publish
+        env:
+          # Central Portal user token — a generated username/password pair,
+          # not the portal login.
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_TOKEN_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_TOKEN_PASSWORD }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}

@@ -27,7 +27,7 @@
 /// the managed, interactive install path — when an agent is added there, add
 /// it here too.
 String name = MethodHandles.lookup().lookupClass().getName();
-String version = "2026-12-31.2";
+String version = "2027-01-01.1";
 
 /// Agent name (zip suffix) and its home-relative skills directory (entry prefix).
 record Target(String agent, String prefix) {}
@@ -78,7 +78,7 @@ List<Bundle> bundles() {
             "jakarta-data-persistence", "memory-persistence"));
     var javaCli = new Bundle("java-cli", with(
             "java-cli-app", "java-cli-script", "java-conventions", "concerns",
-            "zb", "zb-release-pipeline", "zargs", "zcfg", "zcl", "zjson", "zsigv4", "zunit", "bug-fix",
+            "zb", "zb-release-pipeline", "zb-central-pipeline", "zargs", "zcfg", "zcl", "zjson", "zsigv4", "zunit", "bug-fix",
             "performance-round",
             "zhtmldb", "zllm-scripts", "jdbc-persistence", "memory-persistence"));
     var web = new Bundle("web", with(

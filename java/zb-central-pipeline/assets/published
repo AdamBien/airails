@@ -1,0 +1,111 @@
+#!/usr/bin/env -S java --source 25
+
+import module java.net.http;
+
+/// published — answers whether this module's current coordinates already exist
+/// on Maven Central.
+///
+/// Central is append-only: a released version can never be replaced or deleted.
+/// The release workflow asks this before building, so a taken version fails in
+/// seconds with an actionable message rather than after a build, a signing pass
+/// and an upload that Central rejects anyway.
+///
+/// Takes no arguments on purpose. Every value already has a source of truth in
+/// the module directory — groupId and the JAR name in .zb, the version in
+/// version.txt — and passing them in would create a second place for the same
+/// facts to be written, free to disagree with the first. Run it from the module
+/// directory; it reads both files from the working directory.
+///
+/// zcentral derives the coordinates from the same files, so this check and the
+/// upload cannot disagree.
+///
+/// Exit codes are the interface — 0 published, 1 not published, 2 unusable
+/// answer. A guard reads as "if this succeeds, refuse to continue".
+
+String name = MethodHandles.lookup().lookupClass().getName();
+String version = "2027-01-01.1";
+
+static final String CENTRAL = "https://repo1.maven.org/maven2/";
+static final int ATTEMPTS = 3;
+
+record Coordinates(String groupId, String artifactId, String artifactVersion) {
+
+    String text() {
+        return "%s:%s:%s".formatted(groupId, artifactId, artifactVersion);
+    }
+
+    URI uri() {
+        return URI.create(CENTRAL
+                + groupId.replace('.', '/') + "/"
+                + artifactId + "/"
+                + artifactVersion + "/");
+    }
+}
+
+Coordinates readCoordinates() throws IOException {
+    var configuration = Path.of(".zb");
+    var versionFile = Path.of("version.txt");
+    if (!Files.exists(configuration) || !Files.exists(versionFile)) {
+        System.err.println("%s: .zb and version.txt not found in %s — run from the module directory"
+                .formatted(name, Path.of("").toAbsolutePath()));
+        System.exit(2);
+    }
+    var zb = new Properties();
+    try (var reader = Files.newBufferedReader(configuration)) {
+        zb.load(reader);
+    }
+    var groupId = zb.getProperty("groupId", "").strip();
+    var jarFileName = zb.getProperty("jar.file.name", "").strip();
+    if (groupId.isEmpty() || jarFileName.isEmpty()) {
+        System.err.println(name + ": .zb declares no groupId or jar.file.name");
+        System.exit(2);
+    }
+    return new Coordinates(groupId, jarFileName.replaceFirst("\\.jar$", ""), Files.readString(versionFile).strip());
+}
+
+/// A network failure must never be reported as "not published": that answer
+/// green-lights an irreversible upload. Retry, then fail loudly as exit 2.
+HttpResponse<Void> probe(HttpClient client, URI uri) throws Exception {
+    Exception failure = null;
+    for (var attempt = 1; attempt <= ATTEMPTS; attempt++) {
+        try {
+            var request = HttpRequest.newBuilder(uri)
+                    .timeout(Duration.ofSeconds(20))
+                    .GET()
+                    .build();
+            return client.send(request, HttpResponse.BodyHandlers.discarding());
+        } catch (IOException e) {
+            failure = e;
+            if (attempt < ATTEMPTS) {
+                Thread.sleep(Duration.ofSeconds(2));
+            }
+        }
+    }
+    throw failure;
+}
+
+void main(String... args) throws Exception {
+    IO.println(name + " " + version);
+    var coordinates = readCoordinates();
+
+    try (var client = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build()) {
+        var status = probe(client, coordinates.uri()).statusCode();
+        switch (status) {
+            case 200 -> IO.println(coordinates.text() + " is published");
+            case 404 -> {
+                IO.println(coordinates.text() + " is not published");
+                System.exit(1);
+            }
+            default -> {
+                System.err.println("%s: unexpected HTTP %d for %s".formatted(name, status, coordinates.uri()));
+                System.exit(2);
+            }
+        }
+    } catch (Exception e) {
+        System.err.println("%s: %s unreachable — %s".formatted(name, coordinates.uri(), e.getMessage()));
+        System.exit(2);
+    }
+}

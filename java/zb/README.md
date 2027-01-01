@@ -42,5 +42,6 @@ Install `SKILL.md` into your IDE's skills directory. It registers a `/zb` slash 
 
 - [`/zunit`](../zunit) — run `*Test.java` files after a successful build
 - [`/zb-release-pipeline`](../zb-release-pipeline) — generate a GitHub Actions release workflow for zb projects
+- [`/zb-central-pipeline`](../zb-central-pipeline) — generate a GitHub Actions workflow that publishes zb projects to Maven Central
 
 See [SKILL.md](SKILL.md) for the full build instructions.
