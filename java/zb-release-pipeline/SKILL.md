@@ -1,6 +1,6 @@
 ---
 name: zb-release-pipeline
-description: Generate a GitHub Actions pipeline that builds a zb (Zero Dependencies Builder) project, runs its zunit tests, and publishes a GitHub Release with the produced JAR only when they pass. Use whenever the user wants CI/CD, a build pipeline, a release workflow, or GitHub Actions for a zb-based Java project — phrases like "set up GitHub Actions for this zb project", "add a zb release pipeline", "create a build workflow", "automate the zb build/release", or when a project has a .zb config and needs continuous builds/releases. Trigger even if the user doesn't say "zb" explicitly, as long as the project is a zb project (a .zb file is present and there is no Maven/Gradle build).
+description: Generate a GitHub Actions pipeline that builds a zb (Zero Dependencies Builder) project, runs its zunit tests, and publishes a GitHub Release with the produced JAR only when they pass. Use whenever the user wants CI/CD, a build pipeline, a release workflow, or GitHub Actions for a zb-based Java project — phrases like "set up GitHub Actions for this zb project", "add a zb release pipeline", "create a build workflow", "automate the zb build/release", or when a project has a .zb config and needs continuous builds/releases. Trigger even if the user doesn't say "zb" explicitly, as long as the project is a zb project (a .zb file is present and there is no Maven/Gradle build). Not for Maven Central — use zb-central-pipeline for that.
 ---
 
 # zb GitHub Actions Pipeline
