@@ -19,15 +19,14 @@ flowchart LR
 
 ## Detection
 
-The skill inspects the repository to resolve six template placeholders:
+The skill inspects the repository to resolve five template placeholders:
 
 | Resolved value | Source |
 |----------------|--------|
 | Build directory | Directory containing the `.zb` config alongside `src/` (inner module in multi-module layouts) |
-| Artifact path | `<build dir>/<jar.dir><jar.file.name>` from `.zb` (`jar.dir` defaults to `zbo/`) |
+| Artifact path | `<jar.dir><jar.file.name>` from `.zb` (`jar.dir` defaults to `zbo/`) |
 | Artifact name | `jar.file.name` without the `.jar` suffix |
-| Version file | `version.txt` in the build directory, else repo root |
-| zb.jar reference | Relative path from the build directory back to the repo root |
+| Version file | `version.txt` in the build directory, else in `src/main/resources/`, else in the repo root |
 | Java version | `25` by default, or the level pinned in the build config |
 
 ## Test Gate
@@ -45,6 +44,13 @@ A project without zunit tests gets a workflow without the two zunit steps, becau
 | Title | `<artifact name> <version> (build <run_number>)` | `zsmith 1.0.0 (build 42)` |
 
 The stable asset name keeps `releases/latest/download/<artifact>.jar` working as a permanent download URL.
+
+## Launcher and Installer
+
+After the workflow, the skill offers two single-file Java scripts, so users run the application by name without cloning or building it:
+
+- a launcher, generated with [`/java-cli-script`](../java-cli-script) and released together with the JAR
+- an installer, copied from [`assets/install`](assets/install), which downloads both from the latest release into `~/.<artifact name>/`
 
 ## Usage
 

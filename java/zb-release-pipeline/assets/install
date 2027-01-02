@@ -1,0 +1,41 @@
+#!/usr/bin/env -S java --source 25
+
+import module java.net.http;
+
+String name = MethodHandles.lookup().lookupClass().getName();
+String version = "2027-01-02.1";
+
+String RELEASE = "https://github.com/__REPOSITORY__/releases/latest/download/";
+Path DIRECTORY = Path.of(System.getProperty("user.home"), ".__ARTIFACT_NAME__");
+List<String> FILES = List.of("__ARTIFACT_NAME__.jar", "__LAUNCHER__");
+
+/// The staging file is next to the destination, because an atomic move fails
+/// across file systems. It is truncated, because a leftover of an interrupted
+/// download would otherwise remain behind the end of a smaller file.
+void install(HttpClient client, String file) throws IOException, InterruptedException {
+    var destination = DIRECTORY.resolve(file);
+    var staging = DIRECTORY.resolve(file + ".part");
+    var request = HttpRequest.newBuilder(URI.create(RELEASE + file)).build();
+    var response = client.send(request, HttpResponse.BodyHandlers.ofFile(staging,
+            StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING));
+    if (response.statusCode() != HttpURLConnection.HTTP_OK) {
+        Files.delete(staging);
+        System.err.println("%s: HTTP %d for %s".formatted(name, response.statusCode(), request.uri()));
+        System.exit(1);
+    }
+    if (!file.endsWith(".jar")) {
+        staging.toFile().setExecutable(true, false);
+    }
+    Files.move(staging, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    IO.println("%s: installed %s".formatted(name, destination));
+}
+
+void main(String... args) throws Exception {
+    IO.println(name + " " + version);
+    Files.createDirectories(DIRECTORY);
+    try (var client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()) {
+        for (var file : FILES) {
+            install(client, file);
+        }
+    }
+}

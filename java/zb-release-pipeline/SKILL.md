@@ -20,10 +20,8 @@ project-specific paths and names auto-detected, nothing hardcoded:
     distribution: corretto
     java-version: '25'
 - name: Build
-  working-directory: <module>
-  run: java -jar ../zb.jar
+  run: java -jar zb.jar
 - name: Test
-  working-directory: <module>
   run: zunit
 - name: Create Release
   run: gh release create "v${{ steps.version.outputs.version }}.${{ github.run_number }}" ...
@@ -43,6 +41,8 @@ The build directory is where zb runs from — the directory that contains the pr
 - Record `BUILD_DIR` as the path relative to the repository root. If the build directory
   *is* the repo root, `BUILD_DIR` is `.`.
 
+The workflow runs every command in `BUILD_DIR`, so all other paths are relative to it.
+
 ### 2. Read the `.zb` config in the build directory
 
 From the build directory's `.zb`, extract:
@@ -53,31 +53,21 @@ From the build directory's `.zb`, extract:
 Derive:
 
 - `ARTIFACT_NAME` = `jar.file.name` without the `.jar` suffix (used in the release title).
-- `ARTIFACT_PATH` = `<BUILD_DIR>/<jar.dir><jar.file.name>`, normalized (no `./` prefix,
-  collapse `//`). Example: `zsmith/zbo/zsmith.jar`.
+- `ARTIFACT_PATH` = `<jar.dir><jar.file.name>`. Example: `zbo/zsmith.jar`.
 
 ### 3. Resolve the version file
 
-The version step does `cat <VERSION_FILE>` at the repo root.
+Look for `version.txt` in this order; the first match is `VERSION_FILE`:
 
-- Look for `version.txt` in the build directory first, then the repo root.
-- `VERSION_FILE` = that file's path relative to the repo root (e.g. `zsmith/version.txt`
-  or `version.txt`).
-- If no `version.txt` exists anywhere, tell the user one is required for the release tag
-  and offer to create one (single line, e.g. `1.0.0`) in the build directory. Do not
-  invent a different versioning scheme.
+1. the build directory → `version.txt`
+2. its resources → `src/main/resources/version.txt`
+3. the repo root → `../version.txt`, with one `../` per level of `BUILD_DIR`
 
-### 4. Compute the zb.jar reference
+If there is none, tell the user one is required for the release tag and offer to create one
+(single line, e.g. `1.0.0`) in the build directory. Do not invent a different versioning
+scheme.
 
-`zb.jar` is downloaded to the repository root. The Build step runs with
-`working-directory: <BUILD_DIR>`, so the `java -jar` argument is the relative path from
-the build directory back up to the root:
-
-- `BUILD_DIR` is `.` (repo root) → `ZB_JAR_REF` = `zb.jar`
-- `BUILD_DIR` is one level deep (e.g. `zsmith`) → `ZB_JAR_REF` = `../zb.jar`
-- `n` levels deep → `n` repetitions of `../` then `zb.jar`
-
-### 5. Java version
+### 4. Java version
 
 Default to `25` (matches the zb / Java 21+ requirement and the reference workflow). If the
 project's `.zb` or build config pins a different release/source level, use that instead.
@@ -86,7 +76,7 @@ If unsure, ask the user; do not silently downgrade.
 The JDK is Amazon Corretto, installed by `actions/setup-java` with
 `distribution: corretto`. Keep that distribution unless the user asks for another.
 
-### 6. Detect the tests
+### 5. Detect the tests
 
 zunit searches one directory only: the first of `src/test/java`, `test` and `.` that exists
 in the build directory. Look there, including subdirectories, for `*Test.java` and `*IT.java`
@@ -103,7 +93,7 @@ Integration tests (`*IT.java`) run in the pipeline too. If they need something a
 runner does not have, such as a database, credentials or a local service, tell the user and
 offer `run: zunit -skip-it`.
 
-### 7. Generate the workflow
+### 6. Generate the workflow
 
 Read `assets/release.yml` (the template) and substitute:
 
@@ -111,19 +101,15 @@ Read `assets/release.yml` (the template) and substitute:
 |---------------------|----------------------------------------------------|
 | `__JAVA_VERSION__`  | resolved Java version (e.g. `25`)                  |
 | `__VERSION_FILE__`  | `VERSION_FILE`                                      |
-| `__BUILD_DIR__`     | `BUILD_DIR`                                         |
-| `__ZB_JAR_REF__`    | `ZB_JAR_REF`                                        |
+| `__BUILD_DIR__`     | `BUILD_DIR`, also when it is `.`                    |
 | `__ARTIFACT_PATH__` | `ARTIFACT_PATH`                                     |
 | `__ARTIFACT_NAME__` | `ARTIFACT_NAME`                                     |
-
-If `BUILD_DIR` is `.`, drop both `working-directory:` lines, of `Build` and of `Test` (a
-`working-directory` of `.` is noise), rather than emitting `working-directory: .`.
 
 Write the result to `.github/workflows/release.yml` in the repository root. Create
 `.github/workflows/` if it does not exist. If `release.yml` already exists, show the diff
 and confirm before overwriting.
 
-### 8. Report
+### 7. Report
 
 Summarize for the user:
 
@@ -136,24 +122,32 @@ Summarize for the user:
   `GITHUB_TOKEN`, and `permissions: contents: write` (already in the template) is what
   lets it create releases.
 
-### 9. Offer launcher and installer
+### 8. Offer launcher and installer
 
-Once the workflow is in place, offer two follow-ups generated with the
-`/java-cli-script` skill:
+Once the workflow is in place, offer two follow-ups. Both use the installation directory
+`~/.<ARTIFACT_NAME>/` defined by `/java-cli-app`:
 
-- **Launcher** — a single-file, PATH-installed Java script that runs the app by name
-  instead of `java -jar <artifact>`.
-- **Installer** — a single-file script named `<short-prefix>install` (e.g. `zsinstall`
-  for zsmith) in the repository root that fetches
-  `https://github.com/<owner>/<repo>/releases/latest/download/<jar.file.name>` and
-  places it at the path the launcher and README expect (e.g. `zbo/<jar.file.name>`).
-  Download into a `.part` staging file next to the destination, then `Files.move` with
-  `ATOMIC_MOVE` so the JAR is never half-written; exit non-zero on a non-200 response.
-  Print the script name and version as the first line of output, no flag handling.
+- **Launcher** — a single-file script in the build directory that runs the app by name instead
+  of `java -jar <artifact>`. Generate it with `/java-cli-script` (Convenience Scripts for an
+  Existing java-cli-app or JAR), and add its file name after the artifact path in the step
+  `Create Release`, so it is released together with the JAR.
+- **Installer** — a script that downloads the JAR and the launcher of the latest release. Copy
+  `assets/install` to the repository root as `<short-prefix>install` (e.g. `zsinstall` for
+  zsmith), make it executable with `chmod +x`, and substitute:
 
-When the installer is generated, update the application's README accordingly: add an
-Installation section that downloads and runs the installer (no JDK build, no `git
-clone` required), and keep build-from-source as the alternative for contributors.
+| Placeholder         | Value                                                            |
+|---------------------|------------------------------------------------------------------|
+| `__REPOSITORY__`    | `<owner>/<repo>` on GitHub                                       |
+| `__ARTIFACT_NAME__` | `ARTIFACT_NAME`                                                  |
+| `__LAUNCHER__`      | file name of the launcher; without one, remove it from `FILES`   |
+
+Change nothing else in the installer, with one exception: if scripts of the project already
+expect the JAR elsewhere, such as `-cp zbo/zsmith.jar` in a shebang, set `DIRECTORY` to that
+location.
+
+With an installer, add an Installation section to the application's README: download and run the
+installer, then link the launcher once into a directory on the PATH. It requires Java 25, but no
+build and no `git clone`. Keep build-from-source as the alternative for contributors.
 
 ## Notes
 
