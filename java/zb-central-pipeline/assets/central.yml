@@ -19,6 +19,9 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: __BUILD_DIR__
     steps:
       - uses: actions/checkout@v7
 
@@ -37,7 +40,6 @@ jobs:
       # build directory and exits 0 when the coordinates are already taken, 1 when
       # they are free, and 2 when it got no usable answer. Only a clear "free" goes on.
       - name: Refuse to republish an existing version
-        working-directory: __BUILD_DIR__
         run: |
           answer=0
           "$GITHUB_WORKSPACE/.github/workflows/published" || answer=$?
@@ -65,13 +67,11 @@ jobs:
           echo "$PWD" >> "$GITHUB_PATH"
 
       - name: Build
-        working-directory: __BUILD_DIR__
-        run: java -jar __ZB_JAR_REF__
+        run: java -jar zb.jar
 
       # The hook of zb only warns when a test fails or zunit is missing. This step is
       # the only test gate, and it runs against the JAR zcentral is about to publish.
       - name: Test
-        working-directory: __BUILD_DIR__
         run: zunit
 
       - name: Fetch zcentral
@@ -85,7 +85,6 @@ jobs:
       # Uploads and waits for the validation, leaving the irreversible step to a
       # human: https://central.sonatype.com/publishing/deployments
       - name: Publish to Central
-        working-directory: __BUILD_DIR__
         run: zcentral -publish
         env:
           # Central Portal user token — a generated username/password pair,
