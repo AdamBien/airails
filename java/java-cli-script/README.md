@@ -62,7 +62,7 @@ sudo cp scriptname /usr/local/bin/
 
 ## Companion Skills
 
-- [`/zargs`](../zargs) — enum-based argument parsing for scripts with multiple options
+- [`/zargs`](../zargs) — enum-based argument parsing for scripts with more than four options
 - [`/zcl`](../zcl) — ANSI-colored terminal output
 - [`/zcfg`](../zcfg) — zero-dependency configuration loading
 - [`/bce`](../../bce/bce) — layer semantics behind the Boundary/Control/Entity grouping

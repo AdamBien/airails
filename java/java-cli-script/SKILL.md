@@ -44,7 +44,7 @@ These are self-contained, single-file Java scripts installed in a PATH directory
 Composes with `/bce`. Short scripts stay flat: top-level methods, records, and enums ordered Boundary → Control → Entity, `main` last. When a script grows beyond roughly two screens (~150–250 lines) or accumulates several records and many methods, group its members into three interfaces named after the BCE layers:
 
 - `interface Boundary` — the coarse-grained facade: for a single-purpose script, named after its responsibility (e.g. `listBusinessComponents`); for a script dispatching subcommands, named `run` — no single responsibility verb covers all commands, and an invented one (`manageDatabase`) is a filler verb restating context; a script that handles `-help` and `-version` also names its facade `run`: it prints the banner, handles both flags and the exit code, and calls the method named after the responsibility. Plus output adapters (e.g. a `Log` enum) and the `NAME`/`VERSION` constants as bare interface fields (`String NAME = ...` — `public static final` is implicit, never write it)
-- `interface Control` — stateless static functions owning all I/O and traversal, coarsest function first
+- `interface Control` — stateless static functions owning all I/O and traversal, coarsest function first; the one exception: checking that a path argument exists is validation and may stay in the `Boundary`
 - `interface Entity` — records and enums maintaining state and behavior on that state, no I/O; records keep their own explicit `static final` fields (records are classes, not interfaces)
 
 Rules:
@@ -82,8 +82,8 @@ void main(String... args) throws Exception {
 - Use `void main(String... args) throws Exception` — PATH-installed scripts always accept arguments; declaring `throws Exception` avoids try-catch boilerplate for checked exceptions like `IOException`
 - Scripts with no additional arguments: do not introduce `-help` or `-version` flags — the script should just do its work
 - Scripts with additional arguments: support both `-help` and `-version` flags
-- Parse arguments manually for simple scripts with few flags; for multiple options or complex argument handling, use the `/zargs` skill to generate an enum-based argument parser — it remains zero-dependency and single-file
-- Use clear, descriptive error messages for invalid input
+- Parse arguments manually up to four options, not counting `-help` and `-version`; beyond that, or when options depend on each other, use the `/zargs` skill to generate an enum-based argument parser — it remains zero-dependency and single-file
+- Error messages for invalid input name the rejected argument and what is accepted instead (e.g., `unknown option --foo, see -help`)
 - Exit with code 0 on success, non-zero on failure
 
 Script with additional arguments — include `-help` and `-version`:
@@ -152,7 +152,7 @@ void main(String... args) throws Exception {
 - Read from stdin when no file argument is given — support piping (e.g., `cat file | scriptname`)
 - Write normal output to stdout
 - Write errors and diagnostics to stderr using `System.err.println()`
-- For colored terminal output (status messages, errors, warnings), use the `/zcl` skill — it adds ANSI color support with zero dependencies
+- For colored terminal output (status messages, errors, warnings), use the `/zcl` skill — it adds ANSI color support with zero dependencies. Warnings are diagnostics: in a script, its `WARNING` level writes to `System.err`, not to `System.out`
 
 ## Configuration (Optional)
 
