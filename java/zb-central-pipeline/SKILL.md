@@ -80,8 +80,7 @@ Read `assets/central.yml` and substitute:
 | Placeholder | Value |
 |---|---|
 | `__JAVA_VERSION__` | `25`, or the level the project pins |
-| `__BUILD_DIR__` | `BUILD_DIR`; for `.`, drop all `working-directory:` lines instead |
-| `__ZB_JAR_REF__` | path from the build directory to `zb.jar` in the repository root: `zb.jar`, `../zb.jar`, … |
+| `__BUILD_DIR__` | `BUILD_DIR`, also when it is `.` |
 
 zunit searches the first of `src/test/java`, `test` and `.` that exists in the build directory
 for `*Test.java` and `*IT.java`. If there are none, or only tests for another framework, remove
